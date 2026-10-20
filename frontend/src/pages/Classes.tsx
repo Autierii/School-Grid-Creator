@@ -120,16 +120,22 @@ export default function Classes() {
           const pct = slotsSemana ? Math.min(100, (total / slotsSemana) * 100) : 0;
           return (
             <TileButton key={c.id} warning={excede} onClick={() => setSelectedId(c.id)} className="items-center text-center">
-              <IconBadge icon={GraduationCap} size="lg" />
-              <h3 className="mt-3 w-full truncate text-lg font-bold text-slate-900" title={c.name}>{c.name}</h3>
-              <p className={`mt-1 text-xs font-semibold ${excede ? 'text-red-600' : 'text-slate-500'}`}>
-                {total}{slotsSemana > 0 && ` / ${slotsSemana}`} aulas
+              <div className="relative size-20">
+                <svg viewBox="0 0 36 36" className="size-full -rotate-90" aria-hidden>
+                  <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3" className="stroke-slate-100" />
+                  <circle
+                    cx="18" cy="18" r="15.5" fill="none" strokeWidth="3" strokeLinecap="round" pathLength={100}
+                    strokeDasharray={`${pct} 100`}
+                    className={`transition-all duration-700 ${excede ? 'stroke-red-500' : total === slotsSemana && slotsSemana > 0 ? 'stroke-emerald-500' : 'stroke-brand-500'}`}
+                  />
+                </svg>
+                <span className="absolute inset-0 flex items-center justify-center px-2 font-display text-lg font-semibold tracking-tight text-slate-900">
+                  <span className="truncate" title={c.name}>{c.name}</span>
+                </span>
+              </div>
+              <p className={`mt-3 font-mono text-xs ${excede ? 'font-semibold text-red-600' : 'text-slate-500'}`}>
+                {total}{slotsSemana > 0 && <span className="text-slate-400">/{slotsSemana}</span>} aulas
               </p>
-              {slotsSemana > 0 && (
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden>
-                  <div className={`h-full rounded-full ${excede ? 'bg-red-500' : total === slotsSemana ? 'bg-emerald-500' : 'bg-brand-500'}`} style={{ width: `${pct}%` }} />
-                </div>
-              )}
             </TileButton>
           );
         })}
@@ -154,7 +160,7 @@ export default function Classes() {
         >
           <div className="flex flex-col md:flex-row">
             <form
-              className="shrink-0 space-y-4 border-b border-slate-100 p-6 md:w-5/12 md:border-r md:border-b-0"
+              className="shrink-0 space-y-4 border-b border-slate-200/70 p-6 md:w-5/12 md:border-r md:border-b-0"
               onSubmit={e => { e.preventDefault(); handleCreateLesson(); }}
             >
               <h3 className="flex items-center gap-2 font-semibold text-slate-900"><LinkIcon size={18} className="text-brand-500" /> Nova atribuição</h3>
@@ -187,7 +193,7 @@ export default function Classes() {
                       min={1}
                       value={aulas}
                       onChange={e => setAulas(Math.max(1, parseInt(e.target.value) || 1))}
-                      className="h-11 w-20 rounded-xl border border-slate-200 text-center text-lg font-bold text-slate-900 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none"
+                      className="h-11 w-20 rounded-xl border border-slate-200 text-center text-lg font-semibold text-slate-900 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none"
                     />
                     <IconButton icon={Plus} label="Mais uma aula" onClick={() => setAulas(a => a + 1)} className="ring-1 ring-slate-200" />
                   </div>
@@ -201,7 +207,7 @@ export default function Classes() {
               </Button>
             </form>
 
-            <div className="flex-1 bg-slate-50/60 p-6">
+            <div className="flex-1 bg-slate-50/70 p-6">
               <div className="mb-4 flex items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 font-semibold text-slate-900"><Layers size={18} className="text-slate-400" /> Aulas atribuídas</h3>
                 <Badge tone={slotsSemana > 0 && totalDa(selectedClass.id) > slotsSemana ? 'red' : 'brand'}>
@@ -211,8 +217,8 @@ export default function Classes() {
 
               <ul className="space-y-2">
                 {lessonsDa(selectedClass.id).map(l => (
-                  <li key={l.id} className="group flex items-center gap-3 rounded-xl bg-white p-3 ring-1 ring-slate-200">
-                    <span className={`w-14 shrink-0 rounded-lg py-1.5 text-center text-xs font-bold ring-1 ${corDa(l.subject.sigla)}`}>{l.subject.sigla}</span>
+                  <li key={l.id} className="group flex items-center gap-3 rounded-xl border border-slate-200/80 bg-surface p-3 shadow-[0_1px_2px_rgb(0_0_0/0.03)] animate-fade-in">
+                    <span className={`w-14 shrink-0 rounded-lg py-1.5 text-center font-mono text-xs font-semibold ring-1 ring-inset ${corDa(l.subject.sigla)}`}>{l.subject.sigla}</span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-semibold text-slate-800">{l.subject.name}</div>
                       <div className="truncate text-sm text-slate-500">{l.teacher.name}</div>

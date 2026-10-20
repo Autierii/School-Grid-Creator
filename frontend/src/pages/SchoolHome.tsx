@@ -1,34 +1,48 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, CalendarClock, Check, Clock, Layers, Pencil, Users, Wand2, type LucideIcon } from 'lucide-react';
-import { Button, Card, IconBadge, PageHeader } from '../components/ui';
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarClock, Check, Clock, Layers, Pencil, Users, Wand2, type LucideIcon } from 'lucide-react';
+import { Button, Card, PageHeader } from '../components/ui';
 import { api, DIAS } from '../lib/api';
 import { useDialogs } from '../lib/dialogs';
 import { useAction, useSchool } from '../lib/hooks';
 
-function Stat({ icon, label, value, to }: { icon: LucideIcon; label: string; value: number | string; to: string }) {
+function Stat({ icon: Icon, label, value, to }: { icon: LucideIcon; label: string; value: number | string; to: string }) {
   return (
-    <Link to={to} className="group flex items-center gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition-all hover:ring-brand-300">
-      <IconBadge icon={icon} />
-      <div>
-        <div className="font-display text-2xl font-bold text-slate-900 tabular-nums">{value}</div>
-        <div className="text-sm text-slate-500">{label}</div>
+    <Link
+      to={to}
+      className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-surface p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.15)]"
+    >
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-2 text-[13px] font-medium text-slate-500">
+          <Icon size={15} className="text-slate-400 transition-colors group-hover:text-brand-500" /> {label}
+        </span>
+        <ArrowUpRight size={16} className="text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-500" />
       </div>
+      <div className="mt-3 font-display text-[34px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">{value}</div>
     </Link>
   );
 }
 
-function Passo({ n, feito, titulo, descricao, to, acao }: { n: number; feito: boolean; titulo: string; descricao: string; to: string; acao: string }) {
+function Passo({ n, feito, atual, titulo, descricao, to, acao }: { n: number; feito: boolean; atual: boolean; titulo: string; descricao: string; to: string; acao: string }) {
   return (
-    <li className="flex items-start gap-4 p-5">
-      <div className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${feito ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500 ring-1 ring-slate-200'}`}>
-        {feito ? <Check size={16} strokeWidth={3} /> : n}
+    <li className="group relative flex items-start gap-4 px-5 py-4">
+      <div className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${
+        feito ? 'bg-linear-to-b from-emerald-400 to-emerald-500 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]'
+          : atual ? 'bg-brand-50 text-brand-700 ring-2 ring-brand-300'
+          : 'bg-slate-100 text-slate-400 ring-1 ring-slate-200'
+      }`}>
+        {feito ? <Check size={14} strokeWidth={3} /> : n}
       </div>
       <div className="min-w-0 flex-1">
-        <div className={`font-semibold ${feito ? 'text-slate-500' : 'text-slate-900'}`}>{titulo}</div>
+        <div className={`font-medium ${feito ? 'text-slate-400 line-through decoration-slate-300' : 'text-slate-900'}`}>{titulo}</div>
         <p className="text-sm text-slate-500">{descricao}</p>
       </div>
-      <Link to={to} className="hidden shrink-0 items-center gap-1 self-center text-sm font-semibold text-brand-600 hover:text-brand-800 sm:flex">
-        {acao} <ArrowRight size={15} />
+      <Link
+        to={to}
+        className={`hidden shrink-0 items-center gap-1 self-center rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors sm:flex ${
+          atual ? 'bg-brand-600 text-white hover:bg-brand-500' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+        }`}
+      >
+        {acao} <ArrowRight size={14} />
       </Link>
     </li>
   );
@@ -55,16 +69,19 @@ export default function SchoolHome() {
     { feito: c.schedules > 0, titulo: 'Gere e salve a grade', descricao: 'O sistema distribui as aulas sem choques de horário.', to: 'generate', acao: 'Gerar' },
   ];
   const pronto = passos.slice(0, 3).every(p => p.feito);
+  const concluidos = passos.filter(p => p.feito).length;
+  const atual = passos.findIndex(p => !p.feito);
 
   return (
     <>
       <PageHeader
+        eyebrow="Visão geral"
         title={school.name}
-        description="Visão geral da escola e próximos passos para montar a grade."
+        description="Acompanhe os cadastros e os próximos passos para montar a grade."
         actions={<Button variant="secondary" icon={Pencil} onClick={handleRename}>Renomear</Button>}
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat icon={Users} label="Professores" value={c.teachers} to="teachers" />
         <Stat icon={BookOpen} label="Disciplinas" value={c.subjects} to="subjects" />
         <Stat icon={Layers} label="Turmas" value={c.classes} to="classes" />
@@ -72,38 +89,56 @@ export default function SchoolHome() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <div className="border-b border-slate-100 px-5 py-4">
-            <h2 className="font-bold text-slate-900">Primeiros passos</h2>
+        <Card className="overflow-hidden lg:col-span-2">
+          <div className="flex items-center justify-between gap-4 border-b border-slate-200/70 px-5 py-4">
+            <h2 className="font-semibold text-slate-900">Primeiros passos</h2>
+            <div className="flex items-center gap-3">
+              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100" aria-hidden>
+                <div className="h-full rounded-full bg-linear-to-r from-brand-500 to-fuchsia-500 transition-all duration-700" style={{ width: `${(concluidos / passos.length) * 100}%` }} />
+              </div>
+              <span className="font-mono text-xs text-slate-500">{concluidos}/{passos.length}</span>
+            </div>
           </div>
-          <ol className="divide-y divide-slate-100">
-            {passos.map((p, i) => <Passo key={p.to} n={i + 1} {...p} />)}
+          <ol className="divide-y divide-slate-200/60">
+            {passos.map((p, i) => <Passo key={p.to} n={i + 1} atual={i === atual} {...p} />)}
           </ol>
         </Card>
 
         <div className="flex flex-col gap-6">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 p-6 text-white shadow-lg shadow-brand-600/20">
-            <div className="absolute -top-8 -right-8 size-32 rounded-full bg-white/10" />
-            <Wand2 size={28} className="relative" />
-            <h2 className="relative mt-4 text-xl font-bold">{pronto ? 'Tudo pronto para gerar!' : 'Gerar a grade'}</h2>
-            <p className="relative mt-1 text-sm text-brand-100">
-              {pronto ? 'Os cadastros básicos estão completos.' : 'Complete os passos ao lado e gere a grade em segundos.'}
-            </p>
-            <Link to="generate" className="relative mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-brand-700 shadow-sm transition-colors hover:bg-brand-50">
-              Gerar nova grade <ArrowRight size={16} />
-            </Link>
+          {/* Cartão de destaque: sempre escuro, por isso usa white/xx em vez da paleta */}
+          <div className="relative overflow-hidden rounded-2xl bg-brand-950 p-6 text-white shadow-[0_16px_40px_-16px_var(--color-brand-600)]">
+            <div className="absolute -top-16 -right-10 size-48 rounded-full bg-brand-500/50 blur-3xl" />
+            <div className="absolute -bottom-20 -left-10 size-44 rounded-full bg-fuchsia-500/30 blur-3xl" />
+            <div className="bg-dots absolute inset-0 text-white opacity-25 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+            <div className="relative">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur">
+                <Wand2 size={19} />
+              </span>
+              <h2 className="mt-5 text-xl font-semibold">{pronto ? 'Tudo pronto para gerar!' : 'Gerar a grade'}</h2>
+              <p className="mt-1.5 text-sm text-white/65">
+                {pronto ? 'Os cadastros básicos estão completos. A grade sai em segundos.' : 'Complete os passos ao lado e gere a grade em segundos.'}
+              </p>
+              <Link to="generate" className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-medium text-slate-950 shadow-sm transition-all hover:gap-3 hover:bg-white/90">
+                Gerar nova grade <ArrowRight size={15} />
+              </Link>
+            </div>
           </div>
 
           <Card className="p-5">
-            <div className="flex items-center gap-2 font-semibold text-slate-900"><Clock size={18} className="text-slate-400" /> Semana letiva</div>
-            <p className="mt-2 text-sm text-slate-500">
-              {DIAS.length} dias × {school.horarios.length} horários = <strong className="text-slate-700">{slots} aulas possíveis</strong> por turma.
-            </p>
-            <p className="mt-1 text-sm text-slate-500">
-              <strong className="text-slate-700">{school.totalAulas ?? 0}</strong> aulas semanais atribuídas no total.
-            </p>
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Clock size={16} className="text-slate-400" /> Semana letiva</div>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200/60">
+                <div className="font-display text-2xl font-semibold text-slate-900 tabular-nums">{slots}</div>
+                <div className="text-xs text-slate-500">aulas possíveis / turma</div>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200/60">
+                <div className="font-display text-2xl font-semibold text-slate-900 tabular-nums">{school.totalAulas ?? 0}</div>
+                <div className="text-xs text-slate-500">aulas atribuídas</div>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">{DIAS.length} dias × {school.horarios.length} horários por dia</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {school.horarios.map(h => <span key={h} className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{h}</span>)}
+              {school.horarios.map(h => <span key={h} className="rounded-md bg-surface px-2 py-0.5 font-mono text-[11px] text-slate-600 ring-1 ring-slate-200">{h}</span>)}
             </div>
           </Card>
         </div>

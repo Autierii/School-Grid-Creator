@@ -37,7 +37,7 @@ function PromptForm({ opts, onDone }: { opts: PromptOptions; onDone: (v: Record<
       <form id="prompt-form" className="space-y-4 p-6" onSubmit={e => { e.preventDefault(); if (valido) onDone(limpos); }}>
         {opts.fields.map(f => (
           <label key={f.name} className="block space-y-1.5">
-            <span className="text-sm font-medium text-slate-700">{f.label}</span>
+            <span className="text-[13px] font-medium text-slate-700">{f.label}</span>
             <Input
               value={valores[f.name]}
               placeholder={f.placeholder}
@@ -102,7 +102,7 @@ export default function DialogProvider({ children }: { children: ReactNode }) {
       {createPortal(
         <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-4 left-4 z-[60] flex flex-col items-end gap-2 sm:left-auto">
           {toasts.map(t => (
-            <div key={t.id} className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl bg-white p-4 text-sm text-slate-700 shadow-xl ring-1 shadow-slate-900/10 ring-slate-200 animate-pop-in">
+            <div key={t.id} className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-slate-200/80 bg-surface/90 p-4 text-sm text-slate-700 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.25)] backdrop-blur-xl animate-pop-in">
               {TOAST_ICONES[t.tom]}
               <p className="flex-1 font-medium">{t.message}</p>
               <button onClick={() => fecharToast(t.id)} className="text-slate-400 hover:text-slate-700" aria-label="Fechar aviso"><X size={16} /></button>

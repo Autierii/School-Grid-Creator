@@ -51,30 +51,31 @@ export default function MagicImport({ onImportComplete }: { onImportComplete: ()
   };
 
   return (
-    <div className="mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-violet-50 via-white to-fuchsia-50 ring-1 ring-violet-200">
-      <button onClick={() => setAberto(!aberto)} aria-expanded={aberto} className="flex w-full items-center gap-4 p-5 text-left">
-        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-500/30">
+    <div className="relative mb-8 overflow-hidden rounded-2xl border border-violet-200/80 bg-linear-to-br from-violet-50 via-surface to-fuchsia-50 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+      <div className="pointer-events-none absolute -top-24 right-10 size-56 rounded-full bg-fuchsia-400/15 blur-3xl" />
+      <button onClick={() => setAberto(!aberto)} aria-expanded={aberto} className="relative flex w-full items-center gap-4 p-5 text-left">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-violet-500 via-fuchsia-500 to-pink-500 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_6px_20px_-6px_var(--color-fuchsia-500)]">
           <Wand2 size={20} />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="font-bold text-slate-900">Importação Mágica com IA</h2>
+          <h2 className="flex items-center gap-2 font-semibold text-slate-900">Importação Mágica com IA <span className="rounded-full bg-linear-to-r from-violet-500 to-fuchsia-500 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white uppercase">IA</span></h2>
           <p className="text-sm text-slate-500">Cole um texto ou envie a foto de uma tabela e a IA cadastra professores, disciplinas, turmas e restrições.</p>
         </div>
         <ChevronDown size={20} className={`shrink-0 text-slate-400 transition-transform ${aberto ? 'rotate-180' : ''}`} />
       </button>
 
       {aberto && (
-        <div className="animate-fade-in px-5 pb-5">
+        <div className="relative animate-fade-in px-5 pb-5">
           <div className="flex flex-col gap-3 md:flex-row">
             <textarea
               placeholder={`Ex.: ${EXEMPLO}`}
               value={text}
               onChange={e => setText(e.target.value)}
               aria-label="Texto com os dados da escola"
-              className="h-36 flex-1 resize-y rounded-xl border border-violet-200 bg-white p-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 focus:outline-none"
+              className="h-36 flex-1 resize-y rounded-xl border border-violet-200 bg-surface p-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 focus:outline-none"
             />
             <div className="flex w-full flex-col gap-3 md:w-64">
-              <label className="flex h-full min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-violet-200 bg-white p-3 text-sm text-slate-500 transition-colors hover:border-violet-400 hover:text-violet-700">
+              <label className="flex h-full min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-violet-200 bg-surface p-3 text-sm text-slate-500 transition-colors hover:border-violet-400 hover:text-violet-700">
                 <ImagePlus size={22} className="shrink-0" />
                 <span className="flex max-w-full items-center gap-1">
                   <span className="truncate">{image ? image.name : 'Enviar imagem'}</span>

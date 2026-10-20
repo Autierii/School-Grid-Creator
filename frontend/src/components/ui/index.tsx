@@ -6,18 +6,21 @@ const cx = (...classes: (string | false | null | undefined)[]) => classes.filter
 
 /* ------------------------------------------------------------------ Botões */
 
+// Brilho interno no topo dos botões cheios: dá o acabamento "em relevo".
+const RELEVO = 'shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_1px_2px_rgb(0_0_0/0.12)]';
+
 const VARIANTES = {
-  primary: 'bg-brand-600 text-white shadow-sm shadow-brand-600/20 hover:bg-brand-700',
-  secondary: 'bg-white text-slate-700 ring-1 ring-inset ring-slate-200 shadow-xs hover:bg-slate-50 hover:text-slate-900',
+  primary: `bg-linear-to-b from-brand-500 to-brand-600 text-white ${RELEVO} hover:from-brand-500 hover:to-brand-500 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_6px_20px_-6px_var(--color-brand-500)]`,
+  secondary: 'bg-surface text-slate-700 ring-1 ring-inset ring-slate-200 shadow-xs hover:bg-slate-50 hover:text-slate-900',
   ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-  danger: 'bg-red-600 text-white shadow-sm hover:bg-red-700',
-  success: 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700',
-  magic: 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-sm hover:from-violet-500 hover:to-fuchsia-500',
+  danger: `bg-linear-to-b from-red-500 to-red-600 text-white ${RELEVO} hover:to-red-500`,
+  success: `bg-linear-to-b from-emerald-500 to-emerald-600 text-white ${RELEVO} hover:to-emerald-500`,
+  magic: `bg-linear-to-r from-violet-600 via-fuchsia-600 to-pink-500 bg-size-[200%_100%] text-white ${RELEVO} hover:bg-position-[100%_0]`,
 };
 const TAMANHOS = {
-  sm: 'h-9 px-3 text-sm gap-1.5 rounded-lg',
-  md: 'h-11 px-4 text-sm gap-2 rounded-xl',
-  lg: 'h-12 px-6 text-base gap-2 rounded-xl',
+  sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-lg',
+  md: 'h-10 px-4 text-sm gap-2 rounded-xl',
+  lg: 'h-11 px-5 text-sm gap-2 rounded-xl',
 };
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -33,12 +36,12 @@ export function Button({ variant = 'primary', size = 'md', icon: Icon, loading, 
       type="button"
       disabled={disabled || loading}
       className={cx(
-        'inline-flex shrink-0 items-center justify-center font-semibold whitespace-nowrap transition-colors disabled:opacity-50 disabled:pointer-events-none',
+        'inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none',
         VARIANTES[variant], TAMANHOS[size], className,
       )}
       {...props}
     >
-      {loading ? <Loader2 size={18} className="animate-spin" /> : Icon && <Icon size={18} />}
+      {loading ? <Loader2 size={17} className="animate-spin" /> : Icon && <Icon size={17} strokeWidth={2.2} />}
       {children}
     </button>
   );
@@ -62,7 +65,7 @@ export function IconButton({ icon: Icon, label, tone = 'default', className, ...
       )}
       {...props}
     >
-      <Icon size={18} />
+      <Icon size={17} />
     </button>
   );
 }
@@ -70,7 +73,7 @@ export function IconButton({ icon: Icon, label, tone = 'default', className, ...
 /* ------------------------------------------------------------- Formulários */
 
 export const inputClass =
-  'h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400';
+  'h-10 w-full rounded-xl border border-slate-200 bg-surface px-3.5 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 transition hover:border-slate-300 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/12 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400';
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cx(inputClass, className)} {...props} />;
@@ -78,7 +81,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
 
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cx(inputClass, 'appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2716%27%20height=%2716%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%272%27%3E%3Cpath%20d=%27m4%206%204%204%204-4%27/%3E%3C/svg%3E")] bg-[position:right_0.75rem_center] bg-no-repeat pr-9', className)} {...props}>
+    <select className={cx(inputClass, 'appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2716%27%20height=%2716%27%20fill=%27none%27%20stroke=%27%23a1a1aa%27%20stroke-width=%272%27%3E%3Cpath%20d=%27m4%206%204%204%204-4%27/%3E%3C/svg%3E")] bg-position-[right_0.75rem_center] bg-no-repeat pr-9', className)} {...props}>
       {children}
     </select>
   );
@@ -88,7 +91,7 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
   const id = useId();
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700">{label}</label>
+      <label htmlFor={id} className="block text-[13px] font-medium text-slate-700">{label}</label>
       {children(id)}
       {hint && <p className="text-xs text-slate-500">{hint}</p>}
     </div>
@@ -98,14 +101,14 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 export function SearchInput({ value, onChange, placeholder = 'Buscar...' }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <div className="relative w-full sm:w-64">
-      <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
+      <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
       <input
         type="search"
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className={cx(inputClass, 'h-10 pl-9')}
+        className={cx(inputClass, 'pl-9')}
       />
     </div>
   );
@@ -116,31 +119,34 @@ export function QuickAdd({ children, onSubmit }: { children: ReactNode; onSubmit
   return (
     <form
       onSubmit={e => { e.preventDefault(); onSubmit(); }}
-      className="mb-8 flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-sm ring-1 ring-slate-200 sm:flex-row sm:items-center"
+      className="mb-8 flex flex-col gap-2 rounded-2xl border border-slate-200/80 bg-surface p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.08)] transition focus-within:border-brand-300 focus-within:ring-4 focus-within:ring-brand-500/10 sm:flex-row sm:items-center"
     >
       {children}
     </form>
   );
 }
 
-export const quickAddInputClass = 'h-12 min-w-0 flex-1 bg-transparent px-4 text-[15px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none';
+export const quickAddInputClass = 'h-11 min-w-0 flex-1 bg-transparent px-4 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none';
 
 /* ------------------------------------------------------------ Layout/textos */
 
-export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, eyebrow }: { title: string; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
   return (
     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-slate-500">{description}</p>}
+      <div className="min-w-0">
+        {eyebrow && <div className="mb-2 text-xs font-medium tracking-wide text-brand-600 uppercase">{eyebrow}</div>}
+        <h1 className="text-[28px] leading-tight font-semibold text-slate-900 sm:text-[32px]">{title}</h1>
+        {description && <p className="mt-2 max-w-2xl text-[15px] text-slate-500">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
+export const cardClass = 'rounded-2xl border border-slate-200/80 bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)]';
+
 export function Card({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cx('rounded-2xl bg-white shadow-sm ring-1 ring-slate-200', className)} {...props}>{children}</div>;
+  return <div className={cx(cardClass, className)} {...props}>{children}</div>;
 }
 
 /** Cartão clicável das listas (professores, turmas, disciplinas...). */
@@ -149,8 +155,9 @@ export function TileButton({ className, children, warning, ...props }: ButtonHTM
     <button
       type="button"
       className={cx(
-        'group flex w-full flex-col rounded-2xl bg-white p-5 text-left shadow-sm ring-1 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-slate-200/70',
-        warning ? 'ring-red-300 hover:ring-red-400' : 'ring-slate-200 hover:ring-brand-300',
+        'group relative flex w-full flex-col rounded-2xl border bg-surface p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.15)]',
+        warning ? 'border-red-300 hover:border-red-400' : 'border-slate-200/80 hover:border-brand-300',
+        !className?.includes('text-center') && 'text-left',
         className,
       )}
       {...props}
@@ -162,41 +169,67 @@ export function TileButton({ className, children, warning, ...props }: ButtonHTM
 
 export function IconBadge({ icon: Icon, tone = 'brand', size = 'md' }: { icon: LucideIcon; tone?: 'brand' | 'amber' | 'emerald' | 'violet' | 'slate' | 'red'; size?: 'sm' | 'md' | 'lg' }) {
   const tons = {
-    brand: 'bg-brand-50 text-brand-600 group-hover:bg-brand-600 group-hover:text-white',
-    amber: 'bg-amber-50 text-amber-600',
-    emerald: 'bg-emerald-50 text-emerald-600',
-    violet: 'bg-violet-50 text-violet-600',
-    slate: 'bg-slate-100 text-slate-500',
-    red: 'bg-red-50 text-red-600',
+    brand: 'bg-linear-to-b from-brand-50 to-brand-100 text-brand-600 ring-brand-200/70 group-hover:from-brand-500 group-hover:to-brand-600 group-hover:text-white group-hover:ring-brand-600',
+    amber: 'bg-linear-to-b from-amber-50 to-amber-100 text-amber-600 ring-amber-200/70',
+    emerald: 'bg-linear-to-b from-emerald-50 to-emerald-100 text-emerald-600 ring-emerald-200/70',
+    violet: 'bg-linear-to-b from-violet-50 to-violet-100 text-violet-600 ring-violet-200/70',
+    slate: 'bg-slate-100 text-slate-500 ring-slate-200',
+    red: 'bg-linear-to-b from-red-50 to-red-100 text-red-600 ring-red-200/70',
   };
-  const tamanhos = { sm: 'size-9 rounded-lg', md: 'size-11 rounded-xl', lg: 'size-14 rounded-2xl' };
+  const tamanhos = { sm: 'size-9 rounded-lg', md: 'size-10 rounded-xl', lg: 'size-13 rounded-2xl' };
   return (
-    <div className={cx('flex shrink-0 items-center justify-center transition-colors', tons[tone], tamanhos[size])}>
-      <Icon size={size === 'lg' ? 26 : size === 'md' ? 22 : 18} />
+    <div className={cx('flex shrink-0 items-center justify-center ring-1 ring-inset transition-all duration-200', tons[tone], tamanhos[size])}>
+      <Icon size={size === 'lg' ? 24 : size === 'md' ? 19 : 17} />
+    </div>
+  );
+}
+
+// Gradientes dos avatares: o mesmo nome sempre ganha a mesma cor.
+const AVATARES = [
+  'from-violet-500 to-indigo-500',
+  'from-sky-500 to-cyan-400',
+  'from-emerald-500 to-teal-400',
+  'from-amber-500 to-orange-400',
+  'from-rose-500 to-pink-400',
+  'from-fuchsia-500 to-purple-500',
+  'from-blue-500 to-sky-400',
+  'from-lime-500 to-emerald-400',
+];
+
+export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const partes = name.trim().split(/\s+/);
+  const iniciais = ((partes[0]?.[0] ?? '') + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+  const tamanhos = { sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-12 text-base' };
+  return (
+    <div className={cx('flex shrink-0 items-center justify-center rounded-full bg-linear-to-br font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] ring-2 ring-surface', AVATARES[h % AVATARES.length], tamanhos[size])}>
+      {iniciais || '?'}
     </div>
   );
 }
 
 export function Badge({ tone = 'slate', children, className }: { tone?: 'slate' | 'brand' | 'red' | 'amber' | 'emerald'; children: ReactNode; className?: string }) {
   const tons = {
-    slate: 'bg-slate-100 text-slate-600',
-    brand: 'bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200/60',
-    red: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200',
-    amber: 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200',
-    emerald: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200',
+    slate: 'bg-slate-100 text-slate-600 ring-slate-200/70',
+    brand: 'bg-brand-50 text-brand-700 ring-brand-200/70',
+    red: 'bg-red-50 text-red-700 ring-red-200',
+    amber: 'bg-amber-50 text-amber-800 ring-amber-200',
+    emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   };
-  return <span className={cx('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold', tons[tone], className)}>{children}</span>;
+  return <span className={cx('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset', tons[tone], className)}>{children}</span>;
 }
 
 export function EmptyState({ icon: Icon, title, description, action }: { icon: LucideIcon; title: string; description?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="col-span-full flex flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 bg-white/60 px-6 py-14 text-center">
-      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-        <Icon size={28} />
+    <div className="relative col-span-full flex flex-col items-center overflow-hidden rounded-2xl border border-dashed border-slate-300/80 bg-surface/50 px-6 py-16 text-center">
+      <div className="bg-dots pointer-events-none absolute inset-0 text-slate-400 [mask-image:radial-gradient(closest-side,black,transparent)] opacity-60" />
+      <div className="relative mb-5 flex size-14 items-center justify-center rounded-2xl bg-surface text-slate-400 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_24px_-8px_rgb(0_0_0/0.12)] ring-1 ring-slate-200">
+        <Icon size={26} />
       </div>
-      <h3 className="font-semibold text-slate-900">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>}
-      {action && <div className="mt-5">{action}</div>}
+      <h3 className="relative font-semibold text-slate-900">{title}</h3>
+      {description && <p className="relative mt-1.5 max-w-sm text-sm text-slate-500">{description}</p>}
+      {action && <div className="relative mt-6">{action}</div>}
     </div>
   );
 }
@@ -212,7 +245,7 @@ export function Alert({ tone = 'info', title, children, className }: { tone?: ke
   const { icon: Icon, cls, iconCls } = ALERTAS[tone];
   return (
     <div role={tone === 'error' ? 'alert' : undefined} className={cx('flex gap-3 rounded-xl p-4 text-sm ring-1 ring-inset', cls, className)}>
-      <Icon size={20} className={cx('mt-px shrink-0', iconCls)} />
+      <Icon size={19} className={cx('mt-px shrink-0', iconCls)} />
       <div className="min-w-0 flex-1">
         {title && <div className="font-semibold">{title}</div>}
         {children && <div className={title ? 'mt-1 opacity-90' : ''}>{children}</div>}
@@ -227,7 +260,7 @@ export function Tabs<T extends string>({ value, onChange, tabs }: {
   tabs: { value: T; label: string; icon?: LucideIcon; count?: number }[];
 }) {
   return (
-    <div role="tablist" className="inline-flex rounded-xl bg-slate-100 p-1">
+    <div role="tablist" className="inline-flex rounded-xl bg-slate-100 p-1 ring-1 ring-inset ring-slate-200/60">
       {tabs.map(({ value: v, label, icon: Icon, count }) => (
         <button
           key={v}
@@ -236,13 +269,13 @@ export function Tabs<T extends string>({ value, onChange, tabs }: {
           aria-selected={value === v}
           onClick={() => onChange(v)}
           className={cx(
-            'flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all',
-            value === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800',
+            'flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all',
+            value === v ? 'bg-surface text-slate-900 shadow-[0_1px_2px_rgb(0_0_0/0.08),0_1px_6px_-1px_rgb(0_0_0/0.06)]' : 'text-slate-500 hover:text-slate-800',
           )}
         >
-          {Icon && <Icon size={16} />} {label}
+          {Icon && <Icon size={15} />} {label}
           {count !== undefined && (
-            <span className={cx('rounded-full px-1.5 text-xs', value === v ? 'bg-brand-100 text-brand-700' : 'bg-slate-200 text-slate-500')}>{count}</span>
+            <span className={cx('rounded-full px-1.5 font-mono text-[11px]', value === v ? 'bg-brand-100 text-brand-700' : 'bg-slate-200 text-slate-500')}>{count}</span>
           )}
         </button>
       ))}
@@ -285,7 +318,7 @@ export function Modal({ title, subtitle, icon, headerActions, footer, size = 'md
   const larguras = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-3xl', xl: 'max-w-5xl' };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm animate-fade-in sm:items-center sm:p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-0 backdrop-blur-[6px] animate-fade-in sm:items-center sm:p-4" onMouseDown={onClose}>
       <div
         ref={ref}
         role="dialog"
@@ -293,12 +326,12 @@ export function Modal({ title, subtitle, icon, headerActions, footer, size = 'md
         aria-labelledby={titleId}
         tabIndex={-1}
         onMouseDown={e => e.stopPropagation()}
-        className={cx('flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl outline-none animate-pop-in sm:rounded-3xl', larguras[size])}
+        className={cx('flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200/80 bg-surface shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35)] outline-none animate-pop-in sm:rounded-3xl', larguras[size])}
       >
-        <div className="flex items-start gap-4 border-b border-slate-100 px-6 py-5">
+        <div className="flex items-start gap-4 border-b border-slate-200/70 px-6 py-5">
           {icon}
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="truncate text-xl font-bold text-slate-900">{title}</h2>
+            <h2 id={titleId} className="truncate text-lg font-semibold text-slate-900">{title}</h2>
             {subtitle && <div className="mt-0.5 text-sm text-slate-500">{subtitle}</div>}
           </div>
           <div className="-mr-2 flex items-center gap-1">
@@ -307,7 +340,7 @@ export function Modal({ title, subtitle, icon, headerActions, footer, size = 'md
           </div>
         </div>
         <div className="flex-1 overflow-y-auto">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-4">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200/70 bg-slate-50/70 px-6 py-4">{footer}</div>}
       </div>
     </div>,
     document.body,

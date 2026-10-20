@@ -20,10 +20,10 @@ export default function HorariosEditor({ value, onChange }: { value: string[]; o
 
   return (
     <div className="space-y-3">
-      <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/15">
+      <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-surface p-2 transition focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-500/12">
         {value.map((h, i) => (
-          <span key={h} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 py-1.5 pr-1 pl-2.5 text-sm font-semibold text-brand-800 ring-1 ring-brand-200/70 ring-inset">
-            <span className="text-xs font-bold text-brand-400 tabular-nums">{i + 1}ª</span>
+          <span key={h} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 py-1.5 pr-1 pl-2.5 font-mono text-[13px] font-medium text-brand-800 ring-1 ring-brand-200/70 ring-inset animate-pop-in">
+            <span className="text-[11px] text-brand-400 tabular-nums">{i + 1}ª</span>
             {h}
             <button onClick={() => onChange(value.filter(x => x !== h))} className="rounded p-0.5 text-brand-400 hover:bg-brand-100 hover:text-brand-800" aria-label={`Remover ${h}`}>
               <X size={14} />
@@ -53,7 +53,7 @@ export default function HorariosEditor({ value, onChange }: { value: string[]; o
           <button
             key={m.nome}
             onClick={() => onChange(m.horarios)}
-            className="rounded-full bg-white px-3 py-1 font-medium text-slate-600 ring-1 ring-slate-200 transition-colors hover:text-brand-700 hover:ring-brand-300"
+            className="rounded-full bg-surface px-3 py-1 font-medium text-slate-600 ring-1 ring-slate-200 transition-all hover:bg-brand-50 hover:text-brand-700 hover:ring-brand-300"
           >
             {m.nome}
           </button>

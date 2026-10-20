@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BookOpen, Pencil, Plus, Trash2, User } from 'lucide-react';
-import { Alert, Button, EmptyState, IconBadge, IconButton, Modal, PageHeader, QuickAdd, SearchInput, Select, TileButton, quickAddInputClass } from '../components/ui';
+import { Alert, Avatar, Button, EmptyState, IconBadge, IconButton, Modal, PageHeader, QuickAdd, SearchInput, Select, TileButton, quickAddInputClass } from '../components/ui';
 import { api, mensagemDeErro, plural } from '../lib/api';
 import { corDa } from '../lib/grade';
 import { useDialogs } from '../lib/dialogs';
@@ -117,8 +117,8 @@ export default function Subjects() {
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {filtradas?.map(s => (
           <TileButton key={s.id} onClick={() => setSelectedId(s.id)} className="items-center text-center">
-            <span className={`rounded-xl px-3 py-2 font-display text-lg font-bold tracking-wide ring-1 ${corDa(s.sigla)}`}>{s.sigla}</span>
-            <h3 className="mt-3 w-full truncate font-semibold text-slate-900" title={s.name}>{s.name}</h3>
+            <span className={`flex h-14 min-w-14 items-center justify-center rounded-2xl px-3 font-mono text-base font-semibold tracking-wide ring-1 ring-inset transition-transform duration-200 group-hover:scale-105 ${corDa(s.sigla)}`}>{s.sigla}</span>
+            <h3 className="mt-3.5 w-full truncate font-semibold text-slate-900" title={s.name}>{s.name}</h3>
             <p className="mt-1 text-xs text-slate-500">{s.teachers.length ? plural(s.teachers.length, 'professor', 'professores') : 'Sem professor'}</p>
           </TileButton>
         ))}
@@ -159,9 +159,9 @@ export default function Subjects() {
 
             <ul className="space-y-2">
               {selected.teachers.map(t => (
-                <li key={t.id} className="flex items-center justify-between rounded-xl p-2 pl-3 ring-1 ring-slate-200">
+                <li key={t.id} className="flex items-center justify-between rounded-xl border border-slate-200/80 p-2 pl-2.5 animate-fade-in">
                   <div className="flex items-center gap-3">
-                    <IconBadge icon={User} tone="slate" size="sm" />
+                    <Avatar name={t.name} size="sm" />
                     <span className="font-medium text-slate-700">{t.name}</span>
                   </div>
                   <IconButton icon={Trash2} label="Desvincular professor" tone="danger" onClick={() => unlinkTeacher(t.id)} />

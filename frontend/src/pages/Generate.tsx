@@ -78,14 +78,14 @@ export default function Generate() {
 
   return (
     <>
-      <PageHeader title="Gerar nova grade" description="Defina os horários de aula e deixe o sistema distribuir as aulas sem choques de professor." />
+      <PageHeader eyebrow="Gerador" title="Gerar nova grade" description="Defina os horários de aula e deixe o sistema distribuir as aulas sem choques de professor." />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="p-6 lg:col-span-2">
           <div className="mb-5 flex items-center gap-3">
             <IconBadge icon={Clock} size="sm" />
             <div>
-              <h2 className="font-bold text-slate-900">Horários das aulas</h2>
+              <h2 className="font-semibold text-slate-900">Horários das aulas</h2>
               <p className="text-sm text-slate-500">Os mesmos para os 5 dias da semana, na ordem em que acontecem.</p>
             </div>
           </div>
@@ -98,7 +98,7 @@ export default function Generate() {
             </Alert>
           )}
 
-          <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+          <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-200/70 pt-5 sm:flex-row sm:justify-end">
             {alterado && (
               <Button variant="secondary" icon={Save} loading={salvandoHorarios} onClick={handleSaveHorarios} disabled={!horarios.length}>
                 Salvar horários
@@ -119,14 +119,14 @@ export default function Generate() {
         </Card>
 
         <Card className="h-fit p-6">
-          <h2 className="mb-4 flex items-center gap-2 font-bold text-slate-900"><Gauge size={18} className="text-slate-400" /> Resumo</h2>
+          <h2 className="mb-4 flex items-center gap-2 font-semibold text-slate-900"><Gauge size={17} className="text-slate-400" /> Resumo</h2>
           <dl className="space-y-3 text-sm">
-            <div className="flex justify-between"><dt className="flex items-center gap-2 text-slate-500"><Layers size={15} /> Turmas</dt><dd className="font-semibold">{school._count.classes}</dd></div>
-            <div className="flex justify-between"><dt className="flex items-center gap-2 text-slate-500"><Users size={15} /> Professores</dt><dd className="font-semibold">{school._count.teachers}</dd></div>
-            <div className="flex justify-between"><dt className="flex items-center gap-2 text-slate-500"><Clock size={15} /> Aulas possíveis por turma</dt><dd className="font-semibold">{slots}</dd></div>
-            <div className="flex justify-between border-t border-slate-100 pt-3"><dt className="text-slate-500">Aulas atribuídas (total)</dt><dd className="font-semibold">{school.totalAulas ?? 0}</dd></div>
+            <div className="flex justify-between"><dt className="flex items-center gap-2 text-slate-500"><Layers size={15} /> Turmas</dt><dd className="font-mono font-medium text-slate-900">{school._count.classes}</dd></div>
+            <div className="flex justify-between"><dt className="flex items-center gap-2 text-slate-500"><Users size={15} /> Professores</dt><dd className="font-mono font-medium text-slate-900">{school._count.teachers}</dd></div>
+            <div className="flex justify-between"><dt className="flex items-center gap-2 text-slate-500"><Clock size={15} /> Aulas possíveis por turma</dt><dd className="font-mono font-medium text-slate-900">{slots}</dd></div>
+            <div className="flex justify-between border-t border-slate-200/70 pt-3"><dt className="text-slate-500">Aulas atribuídas (total)</dt><dd className="font-mono font-medium text-slate-900">{school.totalAulas ?? 0}</dd></div>
           </dl>
-          <p className="mt-5 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-500">
+          <p className="mt-5 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-500 ring-1 ring-inset ring-slate-200/60">
             O gerador garante: nenhum professor em duas turmas ao mesmo tempo, horários bloqueados respeitados e no máximo 2 aulas da mesma disciplina por dia em cada turma.
           </p>
         </Card>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarClock, Eye, LayoutGrid, Pencil, Trash2, Wand2 } from 'lucide-react';
 import { GradeModal, GradeView } from '../components/GradeView';
-import { Alert, Button, EmptyState, IconBadge, IconButton, PageHeader } from '../components/ui';
+import { Alert, Badge, Button, EmptyState, IconBadge, IconButton, PageHeader } from '../components/ui';
 import { api, mensagemDeErro } from '../lib/api';
 import { useDialogs } from '../lib/dialogs';
 import { useAction, useSchool } from '../lib/hooks';
@@ -63,7 +63,7 @@ export default function Schedules() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {schedules?.map(s => (
-          <div key={s.id} className="group flex flex-col rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition-shadow hover:shadow-md">
+          <div key={s.id} className="group flex flex-col rounded-2xl border border-slate-200/80 bg-surface p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.15)]">
             <div className="flex items-start justify-between gap-2">
               <IconBadge icon={CalendarClock} />
               <div className="flex">
@@ -71,8 +71,11 @@ export default function Schedules() {
                 <IconButton icon={Trash2} label="Excluir do histórico" tone="danger" onClick={() => handleDelete(s)} />
               </div>
             </div>
-            <h2 className="mt-4 line-clamp-2 font-bold text-slate-900">{s.name}</h2>
-            <p className="mt-1 text-sm text-slate-500">{dataHora(s.createdAt)} · {turmasDa(s)} turmas</p>
+            <h2 className="mt-4 line-clamp-2 font-semibold text-slate-900">{s.name}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <span className="font-mono">{dataHora(s.createdAt)}</span>
+              <Badge>{turmasDa(s)} turmas</Badge>
+            </div>
             <Button variant="secondary" icon={Eye} className="mt-5 w-full" onClick={() => handleView(s)}>Abrir grade</Button>
           </div>
         ))}

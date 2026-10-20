@@ -26,12 +26,18 @@ export default function SchoolLayout() {
 
   const sidebar = (
     <>
-      <div className="space-y-3">
-        <Link to="/" className="flex items-center gap-1 px-3 text-sm font-medium text-slate-400 transition-colors hover:text-white">
-          <ChevronLeft size={16} /> Todas as escolas
+      <div className="space-y-2">
+        <Link to="/" className="flex items-center gap-1 px-3 text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900">
+          <ChevronLeft size={15} /> Todas as escolas
         </Link>
-        <div className="truncate rounded-xl bg-white/5 px-3 py-3 font-display font-semibold text-white ring-1 ring-white/10" title={school?.name}>
-          {school?.name ?? '...'}
+        <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-surface/70 px-3 py-2.5" title={school?.name}>
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-brand-500 to-fuchsia-500 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]">
+            {school?.name.trim()[0]?.toUpperCase() ?? '·'}
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold text-slate-900">{school?.name ?? '...'}</div>
+            <div className="text-xs text-slate-500">{school ? `${school.horarios.length} horários por dia` : 'Carregando'}</div>
+          </div>
         </div>
       </div>
       <NavSection title="Escola">

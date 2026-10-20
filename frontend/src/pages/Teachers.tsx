@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, CalendarDays, Clock, Info, Pencil, Plus, Trash2, User, UserPlus, Users, X } from 'lucide-react';
-import { Alert, Badge, Button, EmptyState, IconBadge, IconButton, Modal, PageHeader, QuickAdd, SearchInput, Select, Tabs, TileButton, quickAddInputClass } from '../components/ui';
+import { BookOpen, CalendarDays, Clock, Info, Pencil, Plus, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { Alert, Avatar, Badge, Button, EmptyState, IconButton, Modal, PageHeader, QuickAdd, SearchInput, Select, Tabs, TileButton, quickAddInputClass } from '../components/ui';
 import { api, DIAS, mensagemDeErro, parseRestricoes, plural } from '../lib/api';
 import { useDialogs } from '../lib/dialogs';
 import { useAction, useSchool } from '../lib/hooks';
@@ -125,24 +125,31 @@ export default function Teachers() {
           return (
             <TileButton key={t.id} warning={sobrecarga} onClick={() => { setSelectedId(t.id); setAba('materias'); }}>
               <div className="flex w-full items-center gap-3">
-                <IconBadge icon={User} />
+                <Avatar name={t.name} />
                 <div className="min-w-0">
-                  <h3 className="truncate font-bold text-slate-900" title={t.name}>{t.name}</h3>
-                  <p className="truncate text-xs text-slate-500">{t.subjects.map(s => s.sigla).join(' · ') || 'Sem disciplinas'}</p>
+                  <h3 className="truncate font-semibold text-slate-900" title={t.name}>{t.name}</h3>
+                  <p className="truncate font-mono text-[11px] text-slate-500">{t.subjects.map(s => s.sigla).join(' · ') || 'Sem disciplinas'}</p>
                 </div>
               </div>
-              <dl className="mt-4 w-full space-y-1.5 border-t border-slate-100 pt-3 text-xs">
-                <div className="flex justify-between">
-                  <dt className="flex items-center gap-1.5 text-slate-500"><Clock size={14} /> Restrições</dt>
-                  <dd className={nRest > 0 ? 'font-bold text-amber-600' : 'text-slate-400'}>{nRest}</dd>
+              <div className="mt-4 w-full">
+                <div className="mb-1.5 flex items-baseline justify-between text-xs">
+                  <span className="text-slate-500">Carga semanal</span>
+                  <span className={`font-mono ${sobrecarga ? 'font-semibold text-red-600' : 'text-slate-700'}`} title={sobrecarga ? 'Mais aulas do que horários disponíveis!' : 'Aulas / horários livres'}>
+                    {t.totalAulas}<span className="text-slate-400">/{horarios.length ? livres : '?'}</span>
+                  </span>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="flex items-center gap-1.5 text-slate-500"><CalendarDays size={14} /> Aulas / horários livres</dt>
-                  <dd className={sobrecarga ? 'font-bold text-red-600' : 'font-medium text-slate-700'} title={sobrecarga ? 'Mais aulas do que horários disponíveis!' : undefined}>
-                    {t.totalAulas} / {horarios.length ? livres : '?'}
-                  </dd>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden>
+                  <div
+                    className={`h-full rounded-full ${sobrecarga ? 'bg-red-500' : 'bg-linear-to-r from-brand-400 to-brand-600'}`}
+                    style={{ width: `${livres > 0 ? Math.min(100, (t.totalAulas / livres) * 100) : 0}%` }}
+                  />
                 </div>
-              </dl>
+                <div className="mt-3 flex items-center gap-1.5 text-xs">
+                  {nRest > 0
+                    ? <Badge tone="amber"><Clock size={12} /> {plural(nRest, 'restrição', 'restrições')}</Badge>
+                    : <Badge tone="emerald"><CalendarDays size={12} /> Disponível sempre</Badge>}
+                </div>
+              </div>
             </TileButton>
           );
         })}
@@ -159,7 +166,7 @@ export default function Teachers() {
           size="lg"
           title={selected.name}
           subtitle={`${plural(selected.totalAulas, 'aula semanal', 'aulas semanais')} atribuídas`}
-          icon={<IconBadge icon={User} />}
+          icon={<Avatar name={selected.name} size="lg" />}
           headerActions={
             <>
               <IconButton icon={Pencil} label="Renomear" onClick={handleRename} />
@@ -195,7 +202,7 @@ export default function Teachers() {
 
                 <ul className="space-y-2">
                   {selected.subjects.map(s => (
-                    <li key={s.id} className="flex items-center justify-between rounded-xl bg-white p-3 pl-4 ring-1 ring-slate-200">
+                    <li key={s.id} className="flex items-center justify-between rounded-xl bg-surface p-3 pl-4 ring-1 ring-slate-200">
                       <div className="flex items-center gap-3">
                         <Badge tone="brand">{s.sigla}</Badge>
                         <span className="font-medium text-slate-700">{s.name}</span>
@@ -221,7 +228,7 @@ export default function Teachers() {
                   Os horários são configurados em <Link to="../generate" className="font-semibold underline">Gerar nova grade</Link>.
                 </Alert>
 
-                <div className="overflow-x-auto rounded-xl ring-1 ring-slate-200">
+                <div className="overflow-x-auto rounded-2xl border border-slate-200/80">
                   <table className="w-full border-collapse text-sm">
                     <thead>
                       <tr className="bg-slate-50">
@@ -251,7 +258,7 @@ export default function Teachers() {
                                   onClick={() => toggle(d, h)}
                                   aria-pressed={b}
                                   aria-label={`${d} ${h}: ${b ? 'bloqueado' : 'livre'}`}
-                                  className={`flex h-10 w-full items-center justify-center gap-1 rounded-lg text-xs font-semibold transition-colors ${b ? 'bg-amber-500 text-white shadow-sm hover:bg-amber-600' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
+                                  className={`flex h-10 w-full items-center justify-center gap-1 rounded-lg text-xs font-medium transition-all active:scale-95 ${b ? 'bg-linear-to-b from-amber-400 to-amber-500 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] hover:to-amber-600' : 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/60 hover:bg-emerald-100'}`}
                                 >
                                   {b ? <><X size={14} /> Bloqueado</> : 'Livre'}
                                 </button>
