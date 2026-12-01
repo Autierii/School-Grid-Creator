@@ -11,6 +11,10 @@ model School {
   id        String   @id @default(uuid())
   name      String
   horarios  String?  // JSON com os blocos de aula usados no gerador
+  dono      String?  // chave secreta de quem criou (só o dono vê a escola na lista e pode excluí-la)
+  orgao     String?  // cabeçalho dos impressos, ex.: "Prefeitura do Município de São Paulo · SME"
+  dre       String?  // Diretoria Regional de Educação, ex.: "DRE Penha"
+  ano       String?  // ano letivo mostrado nos impressos
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   

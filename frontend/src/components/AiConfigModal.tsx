@@ -49,8 +49,8 @@ export default function AiConfigModal({ onClose }: { onClose: () => void }) {
           )}
         </Field>
         <Field
-          label="Sua API Key"
-          hint={<>Não tem uma? <a href={atual.url} target="_blank" rel="noreferrer" className="font-medium text-violet-700 underline-offset-2 hover:underline">Gere sua chave do {atual.label}</a>.</>}
+          label="Sua API Key (opcional)"
+          hint={<>Em branco, o site usa a IA gratuita dele (Gemini) enquanto houver limite. Não tem uma? <a href={atual.url} target="_blank" rel="noreferrer" className="font-medium text-violet-700 underline-offset-2 hover:underline">Gere sua chave do {atual.label}</a>.</>}
         >
           {id => (
             <div className="relative">
@@ -61,7 +61,7 @@ export default function AiConfigModal({ onClose }: { onClose: () => void }) {
         </Field>
         <p className="flex gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
           <ShieldCheck size={16} className="shrink-0 text-emerald-500" />
-          A chave fica salva apenas neste navegador e só é enviada ao seu backend local no momento da importação.
+          A chave fica salva apenas neste navegador e só é enviada ao servidor deste site no momento da importação, sem ser guardada lá.
         </p>
       </div>
     </Modal>

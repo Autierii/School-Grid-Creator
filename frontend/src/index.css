@@ -229,5 +229,8 @@
   .no-print { display: none !important; }
   .print-only { display: block !important; }
   .print-break { break-inside: avoid; page-break-after: always; box-shadow: none !important; }
+  .print-break { border: none !important; }
+  .print-break table { min-width: 0 !important; }
+  .print-break .overflow-x-auto { overflow: visible !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

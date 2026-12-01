@@ -1,84 +1,168 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, Layers, Printer, Users, X } from 'lucide-react';
-import { DIAS } from '../lib/api';
-import { exportarCsv, horariosDaGrade, porProfessor, porTurma } from '../lib/grade';
-import type { Grade } from '../lib/types';
-import { Button, SearchInput, Tabs } from './ui';
+import { AlertTriangle, CalendarDays, FileSpreadsheet, Hand, Layers, Printer, Users, X } from 'lucide-react';
+import { choquesDa, exportarExcel, horariosDaGrade, porDia, porProfessor, porTurma, trocaLivre, trocarAulas, type Bloqueios } from '../lib/grade';
+import type { Grade, School } from '../lib/types';
+import { Alert, Button, SearchInput, Tabs } from './ui';
 
-export function GradeView({ grade, horarios, nome }: { grade: Grade; horarios?: string[]; nome: string }) {
-  const [modo, setModo] = useState<'turma' | 'professor'>('turma');
+type Modo = 'turma' | 'dia' | 'professor';
+type Selecao = { turma: string; dia: string; hora: string };
+
+const ICONES = { turma: Layers, dia: CalendarDays, professor: Users };
+const PREFIXOS = { turma: 'Turma ', dia: '', professor: 'Professor(a) ' };
+
+/** Cabeçalho oficial que só aparece na impressão / PDF. */
+function CabecalhoImpresso({ school, titulo }: { school?: School | null; titulo: string }) {
+  return (
+    <div className="print-only mb-3 border-b border-slate-300 pb-2 text-center">
+      {school?.orgao && <div className="text-[10px] font-semibold tracking-wide uppercase">{school.orgao}</div>}
+      {school?.dre && <div className="text-[10px]">{school.dre}</div>}
+      {school && <div className="text-sm font-bold">{school.name}</div>}
+      <div className="text-xs">Grade horária{school?.ano ? ` ${school.ano}` : ''} · {titulo}</div>
+    </div>
+  );
+}
+
+export function GradeView({ grade, horarios, nome, school, bloqueios, onChange }: {
+  grade: Grade;
+  horarios?: string[];
+  nome: string;
+  school?: School | null;
+  bloqueios?: Bloqueios;
+  /** Quando informado, dá para trocar aulas de lugar clicando (na visão por turma). */
+  onChange?: (grade: Grade) => void;
+}) {
+  const [modo, setModo] = useState<Modo>('turma');
   const [busca, setBusca] = useState('');
+  const [selecao, setSelecao] = useState<Selecao | null>(null);
   const horas = useMemo(() => (horarios?.length ? horarios : horariosDaGrade(grade)), [grade, horarios]);
+  const choques = useMemo(() => choquesDa(grade, horas, bloqueios), [grade, horas, bloqueios]);
   const tabelas = useMemo(
-    () => (modo === 'turma' ? porTurma(grade, horas) : porProfessor(grade, horas)),
-    [grade, horas, modo],
+    () => (modo === 'turma' ? porTurma(grade, horas, choques) : modo === 'dia' ? porDia(grade, horas, choques) : porProfessor(grade, horas)),
+    [grade, horas, modo, choques],
   );
   const visiveis = tabelas.filter(t => t.nome.toLowerCase().includes(busca.trim().toLowerCase()));
+  const editavel = Boolean(onChange) && modo === 'turma';
+  const Icone = ICONES[modo];
+
+  // Esc cancela a seleção antes de fechar a tela da grade.
+  const temSelecao = useRef(false);
+  useEffect(() => { temSelecao.current = selecao !== null; });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !temSelecao.current) return;
+      e.stopPropagation();
+      setSelecao(null);
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, []);
+
+  const clicar = (turma: string, dia: string, hora: string) => {
+    if (!onChange) return;
+    if (!selecao || selecao.turma !== turma) {
+      setSelecao({ turma, dia, hora });
+    } else if (selecao.dia === dia && selecao.hora === hora) {
+      setSelecao(null);
+    } else {
+      onChange(trocarAulas(grade, turma, selecao, { dia, hora }));
+      setSelecao(null);
+    }
+  };
 
   return (
     <div className="mx-auto w-full max-w-[1400px]">
-      <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tabs
           value={modo}
-          onChange={setModo}
+          onChange={m => { setModo(m); setBusca(''); setSelecao(null); }}
           tabs={[
             { value: 'turma', label: 'Por turma', icon: Layers, count: Object.keys(grade).length },
+            { value: 'dia', label: 'Por dia', icon: CalendarDays },
             { value: 'professor', label: 'Por professor', icon: Users },
           ]}
         />
         <div className="flex flex-wrap gap-2">
-          {tabelas.length > 4 && <SearchInput value={busca} onChange={setBusca} placeholder={modo === 'turma' ? 'Filtrar turma...' : 'Filtrar professor...'} />}
-          <Button variant="secondary" icon={Download} onClick={() => exportarCsv(`${nome} - por ${modo}`, visiveis, horas)}>CSV</Button>
-          <Button variant="secondary" icon={Printer} onClick={() => window.print()}>Imprimir</Button>
+          {modo !== 'dia' && tabelas.length > 4 && <SearchInput value={busca} onChange={setBusca} placeholder={modo === 'turma' ? 'Filtrar turma...' : 'Filtrar professor...'} />}
+          <Button variant="secondary" icon={FileSpreadsheet} onClick={() => exportarExcel(`${nome} - por ${modo}`, visiveis, horas)}>Excel</Button>
+          <Button variant="secondary" icon={Printer} onClick={() => window.print()}>Imprimir / PDF</Button>
         </div>
       </div>
 
-      <div className="grid gap-6 2xl:grid-cols-2">
-        {visiveis.map(t => (
-          <section key={t.nome} className="print-break overflow-hidden rounded-2xl border border-slate-200/80 bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)] animate-fade-in">
-            <header className="flex items-center gap-3 border-b border-slate-200/70 px-5 py-3.5">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-linear-to-b from-brand-50 to-brand-100 text-brand-600 ring-1 ring-inset ring-brand-200/70">
-                {modo === 'turma' ? <Layers size={16} /> : <Users size={16} />}
-              </span>
-              <h3 className="text-base font-semibold text-slate-900">{t.nome}</h3>
-            </header>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] table-fixed border-collapse text-left">
-                <thead>
-                  <tr className="bg-slate-50/70">
-                    <th className="w-40 px-4 py-2.5 text-[11px] font-medium tracking-wider text-slate-400 uppercase">Horário</th>
-                    {DIAS.map(dia => (
-                      <th key={dia} className="px-2 py-2.5 text-center text-[11px] font-medium tracking-wider text-slate-500 uppercase">{dia}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {horas.map(hora => (
-                    <tr key={hora} className="border-t border-slate-200/60">
-                      <td className="px-4 py-2 text-xs font-medium whitespace-nowrap text-slate-500 tabular-nums">{hora}</td>
-                      {DIAS.map(dia => {
-                        const c = t.celulas[dia]?.[hora];
-                        return (
-                          <td key={dia} className="p-1.5 text-center align-middle">
-                            {c ? (
-                              <div className={`rounded-lg px-2 py-1.5 ring-1 ring-inset transition-transform hover:scale-[1.03] ${c.cor}`}>
-                                <div className="truncate text-[13px] font-semibold">{c.titulo}</div>
-                                <div className="truncate text-[11px] font-medium opacity-75" title={c.detalhe}>{c.detalhe}</div>
-                              </div>
-                            ) : (
-                              <div className="flex h-[46px] items-center justify-center rounded-lg border border-dashed border-slate-200 text-[11px] text-slate-300">livre</div>
-                            )}
-                          </td>
-                        );
-                      })}
+      {editavel && (
+        <p className="no-print mb-4 flex items-start gap-2 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 ring-1 ring-inset ring-slate-200/60">
+          <Hand size={16} className="mt-0.5 shrink-0 text-brand-500" />
+          <span>
+            <strong className="font-medium text-slate-900">Ajuste manual:</strong> clique numa aula e depois em outro horário da mesma turma para trocar as duas de lugar.
+            Os horários com borda <span className="font-medium text-emerald-700">verde</span> não criam choque. Esc cancela.
+          </span>
+        </p>
+      )}
+      {choques.size > 0 && modo !== 'professor' && (
+        <Alert tone="error" className="no-print mb-4">
+          {choques.size === 1 ? '1 aula está' : `${choques.size} aulas estão`} em vermelho: o professor tem outra turma no mesmo horário ou marcou o horário como bloqueado. Passe o mouse sobre a aula para ver o motivo.
+        </Alert>
+      )}
+
+      <div className={`grid gap-6 ${modo === 'dia' ? '' : '2xl:grid-cols-2'}`}>
+        {visiveis.map(t => {
+          const largura = Math.max(640, 112 + t.colunas.length * (modo === 'dia' ? 104 : 120));
+          return (
+            <section key={t.nome} className="print-break overflow-hidden rounded-2xl border border-slate-200/80 bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)] animate-fade-in">
+              <CabecalhoImpresso school={school} titulo={`${PREFIXOS[modo]}${t.nome}`} />
+              <header className="no-print flex items-center gap-3 border-b border-slate-200/70 px-5 py-3.5">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-linear-to-b from-brand-50 to-brand-100 text-brand-600 ring-1 ring-inset ring-brand-200/70">
+                  <Icone size={16} />
+                </span>
+                <h3 className="text-base font-semibold text-slate-900">{t.nome}</h3>
+              </header>
+              <div className="overflow-x-auto">
+                <table className="w-full table-fixed border-collapse text-left" style={{ minWidth: largura }}>
+                  <thead>
+                    <tr className="bg-slate-50/70">
+                      <th className="w-28 px-4 py-2.5 text-[11px] font-medium tracking-wider text-slate-400 uppercase">Horário</th>
+                      {t.colunas.map(col => (
+                        <th key={col} className="truncate px-2 py-2.5 text-center text-[11px] font-medium tracking-wider text-slate-500 uppercase">{col}</th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        ))}
+                  </thead>
+                  <tbody>
+                    {horas.map(hora => (
+                      <tr key={hora} className="border-t border-slate-200/60">
+                        <td className="px-4 py-2 text-xs font-medium text-slate-500 tabular-nums">{hora}</td>
+                        {t.colunas.map(col => {
+                          const c = t.celulas[col]?.[hora];
+                          const sel = editavel && selecao?.turma === t.nome && selecao.dia === col && selecao.hora === hora;
+                          const destino = editavel && selecao !== null && selecao.turma === t.nome && !sel;
+                          const livre = destino && trocaLivre(grade, t.nome, selecao, { dia: col, hora }, bloqueios);
+                          const destaque = sel ? 'ring-2 ring-brand-500 ring-offset-1' : destino ? (livre ? 'outline-2 outline-offset-1 outline-emerald-400 outline-dashed' : 'opacity-45') : '';
+                          const conteudo = c ? (
+                            <div className={`relative rounded-lg px-2 py-1.5 ring-inset transition-transform ${c.choque ? 'ring-2 ring-red-500' : 'ring-1'} ${editavel ? 'hover:scale-[1.04]' : ''} ${c.cor} ${destaque}`} title={c.choque ?? c.detalhe}>
+                              {c.choque && <AlertTriangle size={12} className="absolute top-1 right-1 text-red-600" aria-label="Choque" />}
+                              <div className="truncate text-[13px] font-semibold">{c.titulo}</div>
+                              <div className="truncate text-[11px] font-medium opacity-75">{c.detalhe}</div>
+                            </div>
+                          ) : (
+                            <div className={`flex h-[46px] items-center justify-center rounded-lg border border-dashed border-slate-200 text-[11px] text-slate-300 ${destaque}`}>vago</div>
+                          );
+                          return (
+                            <td key={col} className="p-1.5 text-center align-middle">
+                              {editavel ? (
+                                <button type="button" className="block w-full cursor-pointer" onClick={() => clicar(t.nome, col, hora)} aria-pressed={sel} aria-label={`${t.nome}, ${col}, ${hora}`}>
+                                  {conteudo}
+                                </button>
+                              ) : conteudo}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          );
+        })}
       </div>
     </div>
   );
@@ -125,7 +209,6 @@ export function GradeModal({ titulo, subtitulo, icone, acoes, onClose, children 
           </div>
         </div>
         <div className="print-scroll flex-1 overflow-y-auto p-4 sm:p-8">
-          <h1 className="print-only mb-4 text-2xl font-bold">{titulo}</h1>
           {children}
         </div>
       </div>

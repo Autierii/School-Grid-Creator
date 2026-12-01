@@ -85,7 +85,9 @@ Tudo é opcional. Há modelos prontos em `backend/.env.example` e `frontend/.env
 | Variável | Padrão | Descrição |
 |---|---|---|
 | `PORT` | `3001` | Porta HTTP |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Modelo do Gemini na importação |
+| `GEMINI_API_KEY` | — | Chave Gemini do site (quem não tem chave usa esta) |
+| `GEMINI_MODEL` | `gemini-flash-latest` | Modelo do Gemini na importação |
+| `GEMINI_MODEL_RESERVA` | `gemini-3.5-flash` | Usado quando o principal está sobrecarregado |
 | `CLAUDE_MODEL` | `claude-opus-5-5` | Modelo do Claude na importação |
 | `COHERE_MODEL` | `command-a-03-2025` | Modelo do Cohere na importação |
 

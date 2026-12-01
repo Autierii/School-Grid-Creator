@@ -11,6 +11,12 @@ export type School = {
   id: string;
   name: string;
   horarios: string[];
+  /** Cabeçalho dos impressos (opcionais). */
+  orgao: string | null;
+  dre: string | null;
+  ano: string | null;
+  /** Escola criada neste navegador (só o dono pode excluir). */
+  minha: boolean;
   createdAt: string;
   _count: Contagens;
   totalAulas?: number;

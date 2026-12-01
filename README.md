@@ -39,14 +39,16 @@ O **School Grid Creator** resolve isso para você. Você cadastra professores, d
 | 🔍 | **Verificador de viabilidade** | Antes de gerar, diz exatamente por que uma grade é impossível (ex.: *"Ana precisa dar 10 aulas, mas só tem 9 horários livres"*). |
 | 🗓️ | **Restrições clicáveis** | Marque os horários em que cada professor **não** pode dar aula clicando numa tabela dia × horário (ou um dia/horário inteiro de uma vez). |
 | 🧭 | **Visão geral guiada** | Painel da escola com números e um checklist de primeiros passos. |
-| 👀 | **Duas visões da grade** | Veja a grade **por turma** ou **por professor**. |
-| 📤 | **Exportação e impressão** | Exporte para CSV (abre direto no Excel, com acentos) ou imprima uma turma/professor por página. |
-| 🗂️ | **Histórico** | Salve, renomeie, reabra e exclua grades geradas. |
+| 👀 | **Três visões da grade** | **Por turma**, **por dia** (todas as turmas lado a lado, o formato do mural) ou **por professor**. |
+| ✋ | **Ajuste manual** | Clique numa aula e depois em outro horário da turma para trocar as duas. Os destinos sem choque ficam em verde e os choques (professor em duas turmas ou em horário bloqueado) em vermelho. |
+| 📤 | **Exportação e impressão** | Exporte para o Excel (CSV com acentos) ou imprima/salve em PDF, uma página por turma, dia ou professor, com o cabeçalho oficial (Prefeitura/SME, DRE, escola e ano letivo). |
+| 🗂️ | **Histórico** | Salve, renomeie, reabra, ajuste e exclua grades geradas. |
+| 🧪 | **Escola de exemplo** | Um clique cria uma escola completa para experimentar antes de cadastrar a sua. |
 | 🪄 | **Importação Mágica com IA** | Envie uma foto de tabela ou um texto livre; Gemini, Claude ou Cohere extraem professores, matérias, turmas, cargas e restrições. |
 | 🏫 | **Multi-escolas** | Gerencie quantas escolas quiser num só painel. |
 | ⚠️ | **Alertas de sobrecarga** | Cartões ficam vermelhos quando um professor ou turma tem mais aulas que horários disponíveis. |
 | 📱 | **Responsivo** | Menu em gaveta no celular, diálogos e avisos no próprio app. |
-| 🔒 | **Local e privado** | Dados em SQLite na sua máquina. Chaves de IA ficam só no seu navegador. |
+| 🔒 | **Privado sem cadastro** | Cada navegador recebe uma chave secreta e só vê as escolas que criou (dá para levar para outro aparelho com um link). Chaves de IA ficam só no navegador. |
 
 ---
 
@@ -175,10 +177,12 @@ Tudo funciona sem configuração. Se precisar, copie `backend/.env.example` para
 | Onde | Variável | Padrão | Para quê |
 |---|---|---|---|
 | backend | `PORT` | `3001` | Porta da API |
-| backend | `GEMINI_MODEL` | `gemini-2.5-flash` | Modelo usado na importação via Gemini |
+| backend | `GEMINI_API_KEY` | — | Chave Gemini do site: quem não tem chave usa a IA por ela (se o limite acabar, a tela ensina a pessoa a usar a própria) |
+| backend | `GEMINI_MODEL` | `gemini-flash-latest` | Modelo usado na importação via Gemini |
+| backend | `GEMINI_MODEL_RESERVA` | `gemini-3.5-flash` | Usado quando o modelo principal está sobrecarregado |
 | backend | `CLAUDE_MODEL` | `claude-opus-5-5` | Modelo usado na importação via Claude |
 | backend | `COHERE_MODEL` | `command-a-03-2025` | Modelo usado na importação via Cohere |
-| frontend | `VITE_API_URL` | `http://localhost:3001/api` | Endereço da API |
+| frontend | `VITE_API_URL` | `http://localhost:3001/api` (em produção, `/api`) | Endereço da API |
 
 ---
 

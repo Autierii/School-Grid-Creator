@@ -1,6 +1,8 @@
+import { chaveDoDono } from './dono';
 import type { Restricao } from './types';
 
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001/api';
+// Em produção a interface é servida pelo próprio backend, então a API fica no mesmo endereço.
+export const API_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:3001/api' : '/api');
 
 export const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
 export const VAGO = '—';
@@ -22,7 +24,7 @@ export async function api<T = any>(path: string, options: RequestInit & { json?:
   try {
     res = await fetch(`${API_URL}${path}`, {
       ...rest,
-      headers: json !== undefined ? { 'Content-Type': 'application/json', ...headers } : headers,
+      headers: { 'X-Dono': chaveDoDono(), ...(json !== undefined && { 'Content-Type': 'application/json' }), ...headers },
       body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
   } catch {

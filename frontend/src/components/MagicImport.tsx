@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { ChevronDown, ImagePlus, Wand2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ChevronDown, ExternalLink, ImagePlus, KeyRound, Wand2, X } from 'lucide-react';
 import { useParams } from 'react-router-dom';
-import { api, mensagemDeErro } from '../lib/api';
-import { lerAiConfig } from '../lib/aiConfig';
-import { Alert, Button } from './ui';
+import { api, ApiError, mensagemDeErro } from '../lib/api';
+import { lerAiConfig, salvarAiConfig } from '../lib/aiConfig';
+import { Alert, Button, Input } from './ui';
 
 type Resumo = { disciplinas: number; professores: number; turmas: number; atribuicoes: number };
 
@@ -17,11 +17,21 @@ export default function MagicImport({ onImportComplete }: { onImportComplete: ()
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [resumo, setResumo] = useState<Resumo | null>(null);
+  // Mostra o passo a passo para o usuário usar a própria chave (sem chave do site ou limite atingido).
+  const [pedirChave, setPedirChave] = useState(false);
+  const [chaveDoSite, setChaveDoSite] = useState<boolean | null>(null);
+  const [novaChave, setNovaChave] = useState('');
+  const temChavePropria = Boolean(lerAiConfig().token);
+
+  useEffect(() => {
+    if (!aberto || chaveDoSite !== null) return;
+    api<{ chaveDoSite: boolean }>('/ai-status').then(d => setChaveDoSite(d.chaveDoSite)).catch(() => setChaveDoSite(false));
+  }, [aberto, chaveDoSite]);
 
   const handleProcess = async () => {
     const { provider, token } = lerAiConfig();
-    if (!token) {
-      setError('Configure sua API Key em "Configurações de IA" (menu lateral) primeiro.');
+    if (!token && chaveDoSite === false) {
+      setPedirChave(true);
       return;
     }
     if (!text.trim() && !image) {
@@ -35,7 +45,7 @@ export default function MagicImport({ onImportComplete }: { onImportComplete: ()
     try {
       const formData = new FormData();
       formData.append('provider', provider);
-      formData.append('token', token);
+      if (token) formData.append('token', token);
       if (text.trim()) formData.append('text', text);
       if (image) formData.append('image', image);
 
@@ -45,9 +55,22 @@ export default function MagicImport({ onImportComplete }: { onImportComplete: ()
       setImage(null);
       onImportComplete();
     } catch (err) {
-      setError(mensagemDeErro(err));
+      if (err instanceof ApiError && ['LIMITE_SITE', 'SEM_CHAVE'].includes(err.data?.codigo)) setPedirChave(true);
+      else setError(mensagemDeErro(err));
     }
     setLoading(false);
+  };
+
+  const salvarChaveETentar = () => {
+    try {
+      salvarAiConfig('gemini', novaChave);
+    } catch {
+      setError('Não foi possível salvar a chave neste navegador (modo privado?).');
+      return;
+    }
+    setNovaChave('');
+    setPedirChave(false);
+    handleProcess();
   };
 
   return (
@@ -90,6 +113,27 @@ export default function MagicImport({ onImportComplete }: { onImportComplete: ()
               </Button>
             </div>
           </div>
+          <p className="mt-2 text-xs text-slate-500">
+            {temChavePropria ? 'Usando a sua chave de API (Configurações de IA).' : chaveDoSite ? 'Usando a IA gratuita do site (Gemini). Não precisa configurar nada.' : null}
+          </p>
+          {pedirChave && (
+            <Alert tone="warning" title={chaveDoSite ? 'A IA gratuita do site atingiu o limite por agora' : 'Falta configurar a IA'} className="mt-4">
+              <p>Dá para continuar agora com uma chave gratuita do Google Gemini, sua. Leva um minuto:</p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5">
+                <li>Abra o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline underline-offset-2">Google AI Studio <ExternalLink size={12} /></a> e entre com sua conta Google.</li>
+                <li>Clique em <strong>Create API key</strong> (Criar chave de API) e aceite os termos, se pedir.</li>
+                <li>Copie a chave (começa com <code>AIza</code>), cole aqui embaixo e clique em <strong>Salvar e processar</strong>.</li>
+              </ol>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <div className="relative flex-1">
+                  <KeyRound size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400" />
+                  <Input type="password" autoComplete="off" value={novaChave} onChange={e => setNovaChave(e.target.value)} placeholder="Cole sua chave do Gemini..." aria-label="Sua chave do Gemini" className="pl-10" />
+                </div>
+                <Button variant="magic" icon={Wand2} disabled={!novaChave.trim()} loading={loading} onClick={salvarChaveETentar}>Salvar e processar</Button>
+              </div>
+              <p className="mt-2 text-xs opacity-80">A chave é gratuita, fica salva só neste navegador e dá para trocar depois em "Configurações de IA".</p>
+            </Alert>
+          )}
           {error && <Alert tone="error" className="mt-4">{error}</Alert>}
           {resumo && (
             <Alert tone="success" title="Importação concluída" className="mt-4">

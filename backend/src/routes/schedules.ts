@@ -2,7 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { prisma } from '../db';
 import { GradeImpossivelError, resolverGrade } from '../generator';
-import { processAiImport } from '../ai';
+import { CHAVE_DO_SITE, ehErroDeLimite, processAiImport } from '../ai';
 import { carregarMaterias } from '../school-data';
 import { DEFAULT_HORARIOS, HttpError, listaHorarios, texto } from '../http';
 
@@ -50,10 +50,10 @@ schedulesRouter.get('/schools/:schoolId/schedules', async (req, res) => {
 });
 
 schedulesRouter.put('/schedules/:id', async (req, res) => {
-  const schedule = await prisma.schedule.update({
-    where: { id: req.params.id },
-    data: { name: texto(req.body.name, 'nome') },
-  });
+  const data: { name?: string; data?: string } = {};
+  if (req.body.name !== undefined) data.name = texto(req.body.name, 'nome');
+  if (req.body.data !== undefined) data.data = typeof req.body.data === 'string' ? req.body.data : JSON.stringify(req.body.data);
+  const schedule = await prisma.schedule.update({ where: { id: req.params.id }, data });
   res.json(schedule);
 });
 
@@ -63,14 +63,25 @@ schedulesRouter.delete('/schedules/:id', async (req, res) => {
 });
 
 // --- Importação mágica com IA ---
+schedulesRouter.get('/ai-status', (_req, res) => {
+  res.json({ chaveDoSite: Boolean(CHAVE_DO_SITE) });
+});
+
 schedulesRouter.post('/schools/:schoolId/ai-import', upload.single('image'), async (req, res) => {
-  const { provider, token, text } = req.body;
-  if (!token) throw new HttpError(400, 'Configure sua API Key nas configurações primeiro.');
+  const { text } = req.body;
+  // Sem chave do usuário, usa o Gemini com a chave do site.
+  const usandoSite = !req.body.token;
+  const provider = usandoSite ? 'gemini' : req.body.provider;
+  const token = usandoSite ? CHAVE_DO_SITE : req.body.token;
+  if (!token) throw new HttpError(400, 'Configure sua API Key nas configurações primeiro.', 'SEM_CHAVE');
   try {
     const resumo = await processAiImport(String(req.params.schoolId), provider, token, text, req.file?.buffer, req.file?.mimetype);
     res.json({ success: true, ...resumo });
   } catch (error: any) {
     console.error('AI Import Error:', error);
+    if (usandoSite && ehErroDeLimite(error)) {
+      throw new HttpError(429, 'A IA gratuita do site atingiu o limite de uso por agora.', 'LIMITE_SITE');
+    }
     throw new HttpError(400, error?.message || 'Falha ao processar com IA');
   }
 });

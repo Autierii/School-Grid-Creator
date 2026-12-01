@@ -4,9 +4,18 @@ import { prisma } from './db';
 import { parseRestricoes } from './school-data';
 
 // Modelos podem ser trocados por variável de ambiente sem mexer no código.
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+// Reserva quando o modelo principal está sobrecarregado (503).
+const GEMINI_MODEL_RESERVA = process.env.GEMINI_MODEL_RESERVA || 'gemini-3.5-flash';
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-opus-5-5';
 const COHERE_MODEL = process.env.COHERE_MODEL || 'command-a-03-2025';
+
+/** Chave Gemini do próprio site, usada quando o usuário não configurou a dele. */
+export const CHAVE_DO_SITE = process.env.GEMINI_API_KEY?.trim() || '';
+
+/** Erro de cota/limite do provedor (HTTP 429 / RESOURCE_EXHAUSTED). */
+export const ehErroDeLimite = (error: any) =>
+  error?.status === 429 || /429|quota|RESOURCE_EXHAUSTED|rate limit/i.test(String(error?.message));
 
 const systemPrompt = `Você é um assistente de IA focado em estruturar informações de horários escolares.
 Seu objetivo é ler o texto ou imagem fornecida pelo usuário e extrair os Professores, suas Restrições de Horário (indisponibilidades), as Matérias e as Turmas que eles lecionam, bem como a quantidade de aulas semanais.
@@ -93,9 +102,19 @@ async function callClaude(text: string, token: string, imageBuffer?: Buffer, mim
 }
 
 async function callGemini(text: string, token: string, imageBuffer?: Buffer, mimeType?: string) {
+  try {
+    return await callGeminiModelo(GEMINI_MODEL, text, token, imageBuffer, mimeType);
+  } catch (error: any) {
+    const sobrecarregado = error?.status === 503 || /503|overloaded|high demand|UNAVAILABLE/i.test(String(error?.message));
+    if (!sobrecarregado || GEMINI_MODEL_RESERVA === GEMINI_MODEL) throw error;
+    return callGeminiModelo(GEMINI_MODEL_RESERVA, text, token, imageBuffer, mimeType);
+  }
+}
+
+async function callGeminiModelo(modelo: string, text: string, token: string, imageBuffer?: Buffer, mimeType?: string) {
   const genAI = new GoogleGenerativeAI(token);
   const model = genAI.getGenerativeModel({
-    model: GEMINI_MODEL,
+    model: modelo,
     systemInstruction: systemPrompt,
     generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
   });

@@ -3,7 +3,7 @@ import { parseRestricoes } from './school-data';
 
 /** Erro com status HTTP: lançado nas rotas e convertido em JSON pelo `errorHandler`. */
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public codigo?: string) {
     super(message);
   }
 }
@@ -50,7 +50,7 @@ export function horariosDaEscola(raw: string | null) {
 /** Último middleware: transforma qualquer erro em `{ error: "mensagem" }`. */
 export function errorHandler(err: any, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: err.message });
+    res.status(err.status).json({ error: err.message, ...(err.codigo && { codigo: err.codigo }) });
   } else if (err?.code === 'P2025') {
     res.status(404).json({ error: 'Registro não encontrado.' });
   } else if (err?.code === 'P2003') {

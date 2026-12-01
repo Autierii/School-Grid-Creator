@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, BookOpen, CalendarClock, Check, Clock, Layers, Pencil, Users, Wand2, type LucideIcon } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarClock, Check, Clock, Layers, Pencil, Printer, Users, Wand2, type LucideIcon } from 'lucide-react';
 import { Button, Card, PageHeader } from '../components/ui';
 import { api, DIAS } from '../lib/api';
 import { useDialogs } from '../lib/dialogs';
@@ -60,6 +60,19 @@ export default function SchoolHome() {
   const handleRename = async () => {
     const r = await prompt({ title: 'Renomear escola', fields: [{ name: 'nome', label: 'Nome da escola', value: school.name }] });
     if (r && r.nome !== school.name) run(() => api(`/schools/${school.id}`, { method: 'PUT', json: { name: r.nome } }), 'Escola renomeada.');
+  };
+
+  const handleCabecalho = async () => {
+    const r = await prompt({
+      title: 'Cabeçalho dos impressos',
+      message: 'Aparece no topo da grade impressa e no PDF. Deixe em branco o que não quiser mostrar.',
+      fields: [
+        { name: 'orgao', label: 'Prefeitura / Secretaria', value: school.orgao ?? '', placeholder: 'Prefeitura do Município de São Paulo · Secretaria Municipal de Educação' },
+        { name: 'dre', label: 'Diretoria Regional', value: school.dre ?? '', placeholder: 'DRE Penha' },
+        { name: 'ano', label: 'Ano letivo', value: school.ano ?? '', placeholder: String(new Date().getFullYear() + 1), maxLength: 9 },
+      ],
+    });
+    if (r) run(() => api(`/schools/${school.id}`, { method: 'PUT', json: r }), 'Cabeçalho salvo.');
   };
 
   const passos = [
@@ -123,6 +136,23 @@ export default function SchoolHome() {
               </Link>
             </div>
           </div>
+
+          <Card className="p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Printer size={16} className="text-slate-400" /> Cabeçalho dos impressos</div>
+              <Button variant="ghost" size="sm" icon={Pencil} onClick={handleCabecalho}>Editar</Button>
+            </div>
+            {school.orgao || school.dre || school.ano ? (
+              <div className="mt-3 rounded-xl bg-slate-50 p-3 text-center ring-1 ring-inset ring-slate-200/60">
+                {school.orgao && <div className="text-[11px] font-medium tracking-wide text-slate-500 uppercase">{school.orgao}</div>}
+                {school.dre && <div className="text-xs text-slate-500">{school.dre}</div>}
+                <div className="mt-1 text-sm font-semibold text-slate-900">{school.name}</div>
+                {school.ano && <div className="text-xs text-slate-500">Grade horária {school.ano}</div>}
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-slate-500">Adicione a Prefeitura/Secretaria, a DRE e o ano letivo para sair na grade impressa.</p>
+            )}
+          </Card>
 
           <Card className="p-5">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Clock size={16} className="text-slate-400" /> Semana letiva</div>

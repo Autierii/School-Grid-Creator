@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import { errorHandler } from './http';
@@ -24,6 +26,16 @@ export function createApp() {
     res.status(404).json({ error: 'Rota não encontrada.' });
   });
   app.use(errorHandler);
+
+  // Em produção (frontend já compilado), serve a interface no mesmo endereço da API.
+  const web = [path.resolve(__dirname, '../../frontend/dist'), path.resolve(__dirname, '../../../frontend/dist')]
+    .find((dir) => fs.existsSync(path.join(dir, 'index.html')));
+  if (web) {
+    app.use(express.static(web));
+    app.get('/{*rota}', (_req, res) => {
+      res.sendFile(path.join(web, 'index.html'));
+    });
+  }
 
   return app;
 }

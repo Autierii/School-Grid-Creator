@@ -45,9 +45,11 @@ Todas as falhas retornam:
 
 ## Escolas
 
+Todas as chamadas do app enviam o cabeçalho `X-Dono` (chave secreta aleatória gerada no navegador, 16 a 100 caracteres). Ela define **de quem** é a escola: a lista e a exclusão só valem para o dono. Quem conhece o `id` de uma escola consegue abri-la e editá-la (o `id` funciona como link de acesso). As respostas trazem `minha: true` quando a escola é do dono da chave, e nunca trazem a chave.
+
 ### `GET /schools`
 
-Lista as escolas (mais antigas primeiro) com contagens. `horarios` vem sempre como array (padrão `["7h","8h","9h","10h","11h"]` se nunca foi configurado).
+Lista as escolas do dono (`X-Dono`), mais antigas primeiro, com contagens. Sem `X-Dono`, retorna `[]`. `horarios` vem sempre como array (padrão `["7h","8h","9h","10h","11h"]` se nunca foi configurado).
 
 ```json
 [
@@ -68,7 +70,11 @@ Lista as escolas (mais antigas primeiro) com contagens. `horarios` vem sempre co
 { "name": "Escola Nova" }
 ```
 
-Retorna a escola criada (mesmo formato do `GET /schools`).
+Exige `X-Dono`. Retorna a escola criada (mesmo formato do `GET /schools`).
+
+### `POST /schools/exemplo`
+
+Cria a escola de exemplo completa (8 turmas, 17 professores, 10 disciplinas) para o dono. → `{ "id": "…" }`
 
 ### `GET /schools/:id`
 
@@ -83,12 +89,14 @@ Retorna a escola com `horarios` como array, os contadores e `totalAulas` (soma d
 Campos opcionais:
 
 ```json
-{ "name": "Novo nome", "horarios": ["7h", "7h50", "8h40"] }
+{ "name": "Novo nome", "horarios": ["7h", "7h50", "8h40"], "orgao": "Prefeitura do Município de São Paulo · SME", "dre": "DRE Penha", "ano": "2027" }
 ```
+
+`orgao`, `dre` e `ano` formam o cabeçalho dos impressos; string vazia apaga.
 
 ### `DELETE /schools/:id`
 
-Exclui a escola e **todos** os dados ligados a ela. → `{ "success": true }`
+Só o dono (`X-Dono`) pode excluir; outros recebem **403**. Exclui a escola e **todos** os dados ligados a ela. → `{ "success": true }`
 
 ---
 
@@ -316,8 +324,10 @@ Mais recentes primeiro. `data` é a grade em **string JSON**.
 
 ### `PUT /schedules/:id`
 
+Campos opcionais (`data` grava os ajustes manuais da grade):
+
 ```json
-{ "name": "Novo nome" }
+{ "name": "Novo nome", "data": "{\"6A\":{…}}" }
 ```
 
 ### `DELETE /schedules/:id`
@@ -326,14 +336,18 @@ Mais recentes primeiro. `data` é a grade em **string JSON**.
 
 ## Importação com IA
 
+### `GET /ai-status`
+
+`{ "chaveDoSite": true }` quando o servidor tem `GEMINI_API_KEY` (quem não configurou chave própria usa a do site).
+
 ### `POST /schools/:schoolId/ai-import`
 
 `multipart/form-data`:
 
 | Campo | Obrigatório | Descrição |
 |---|---|---|
-| `provider` | sim | `gemini`, `claude` ou `cohere` |
-| `token` | sim | API key do provedor |
+| `provider` | não | `gemini`, `claude` ou `cohere` (ignorado sem `token`) |
+| `token` | não | API key do provedor. Sem ela, usa o Gemini com a `GEMINI_API_KEY` do servidor; se a cota acabar, responde **429** com `codigo: "LIMITE_SITE"` |
 | `text` | um dos dois | Texto livre descrevendo professores, turmas, cargas e restrições |
 | `image` | um dos dois | Imagem (máx. 10 MB). Claude: JPG/PNG/GIF/WEBP. Cohere: não suporta |
 

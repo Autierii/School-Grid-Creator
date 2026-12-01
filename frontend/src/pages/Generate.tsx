@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock, Gauge, Layers, Play, Save, Users } from 'lucide-react';
 import HorariosEditor from '../components/HorariosEditor';
 import { GradeModal, GradeView } from '../components/GradeView';
 import { Alert, Button, Card, IconBadge, Input, PageHeader } from '../components/ui';
 import { api, ApiError, DIAS, mensagemDeErro } from '../lib/api';
 import { useDialogs } from '../lib/dialogs';
-import { useSchool } from '../lib/hooks';
-import type { ResultadoGrade } from '../lib/types';
+import { useBloqueios, useSchool } from '../lib/hooks';
+import type { Grade, Lesson, ResultadoGrade } from '../lib/types';
 
 export default function Generate() {
   const { school, reloadSchool } = useSchool();
@@ -24,6 +24,25 @@ export default function Generate() {
   const [problemas, setProblemas] = useState<string[]>([]);
   const [nomeGrade, setNomeGrade] = useState('');
   const [salva, setSalva] = useState(false);
+  const [idSalva, setIdSalva] = useState<string | null>(null);
+  // Grade exibida: começa igual à gerada e muda com os ajustes manuais.
+  const [grade, setGrade] = useState<Grade | null>(null);
+  const bloqueios = useBloqueios(school?.id);
+
+  // Aulas atribuídas por turma, para conferir antes de gerar.
+  const [porTurma, setPorTurma] = useState<[string, number][]>([]);
+  const schoolId = school?.id;
+  const totalAulas = school?.totalAulas;
+  useEffect(() => {
+    if (!schoolId) return;
+    api<(Lesson & { class: { name: string } })[]>(`/schools/${schoolId}/lessons`)
+      .then(lessons => {
+        const soma = new Map<string, number>();
+        lessons.forEach(l => soma.set(l.class.name, (soma.get(l.class.name) ?? 0) + l.aulas));
+        setPorTurma([...soma].sort(([a], [b]) => a.localeCompare(b, 'pt-BR', { numeric: true })));
+      })
+      .catch(() => setPorTurma([]));
+  }, [schoolId, totalAulas]);
 
   if (!school) return null;
 
@@ -48,9 +67,11 @@ export default function Generate() {
     setProblemas([]);
     setResultado(null);
     setSalva(false);
+    setIdSalva(null);
     try {
       const data = await api<ResultadoGrade>(`/schools/${school.id}/generate`, { method: 'POST', json: { horarios } });
       setResultado(data);
+      setGrade(data.grade);
       setNomeGrade(`Grade de ${new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`);
       setEditados(null);
       reloadSchool(); // o backend salva os horários usados
@@ -62,15 +83,19 @@ export default function Generate() {
   };
 
   const handleSave = async () => {
-    if (!resultado) return;
+    if (!resultado || !grade) return;
     try {
-      await api(`/schools/${school.id}/schedules`, {
-        method: 'POST',
-        json: { name: nomeGrade.trim() || 'Grade sem nome', data: JSON.stringify(resultado.grade) },
-      });
+      const json = { name: nomeGrade.trim() || 'Grade sem nome', data: JSON.stringify(grade) };
+      // Depois de salva, novos ajustes atualizam a mesma grade do histórico.
+      if (idSalva) {
+        await api(`/schedules/${idSalva}`, { method: 'PUT', json });
+      } else {
+        const nova = await api<{ id: string }>(`/schools/${school.id}/schedules`, { method: 'POST', json });
+        setIdSalva(nova.id);
+      }
       setSalva(true);
       reloadSchool();
-      toast('Grade salva no histórico.');
+      toast(idSalva ? 'Ajustes salvos.' : 'Grade salva no histórico.');
     } catch (err) {
       toast(mensagemDeErro(err), 'error');
     }
@@ -126,6 +151,27 @@ export default function Generate() {
             <div className="flex justify-between"><dt className="flex items-center gap-2 text-slate-500"><Clock size={15} /> Aulas possíveis por turma</dt><dd className="font-mono font-medium text-slate-900">{slots}</dd></div>
             <div className="flex justify-between border-t border-slate-200/70 pt-3"><dt className="text-slate-500">Aulas atribuídas (total)</dt><dd className="font-mono font-medium text-slate-900">{school.totalAulas ?? 0}</dd></div>
           </dl>
+          {porTurma.length > 0 && slots > 0 && (
+            <div className="mt-5 border-t border-slate-200/70 pt-4">
+              <h3 className="mb-2 text-xs font-medium tracking-wider text-slate-400 uppercase">Conferência por turma</h3>
+              <ul className="space-y-1.5 text-sm">
+                {porTurma.map(([turma, aulas]) => {
+                  const falta = slots - aulas;
+                  return (
+                    <li key={turma} className="flex items-center justify-between gap-2">
+                      <span className="truncate text-slate-700">{turma}</span>
+                      <span className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-xs ring-1 ring-inset ${
+                        falta === 0 ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : falta > 0 ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-red-50 text-red-700 ring-red-200'
+                      }`} title={falta === 0 ? 'Todos os horários preenchidos' : falta > 0 ? `${falta} horário(s) ficarão vagos` : `${-falta} aula(s) a mais do que cabe na semana`}>
+                        {aulas}/{slots}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-2 text-[11px] text-slate-400">Verde: semana completa · amarelo: sobram horários vagos · vermelho: aulas demais.</p>
+            </div>
+          )}
           <p className="mt-5 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-500 ring-1 ring-inset ring-slate-200/60">
             O gerador garante: nenhum professor em duas turmas ao mesmo tempo, horários bloqueados respeitados e no máximo 2 aulas da mesma disciplina por dia em cada turma.
           </p>
@@ -135,7 +181,9 @@ export default function Generate() {
       {resultado && (
         <GradeModal
           titulo={resultado.completa ? 'Grade gerada com sucesso!' : 'Grade gerada com conflitos'}
-          subtitulo={resultado.completa
+          subtitulo={grade !== resultado.grade
+            ? 'Ajustada manualmente · os choques, se houver, aparecem em vermelho'
+            : resultado.completa
             ? `Nenhum choque de horário · resolvida em ${resultado.tempoMs < 1000 ? `${resultado.tempoMs} ms` : `${(resultado.tempoMs / 1000).toFixed(1)} s`}`
             : 'Não foi possível eliminar todos os choques. Veja os detalhes abaixo.'}
           icone={<IconBadge icon={resultado.completa ? CheckCircle2 : AlertTriangle} tone={resultado.completa ? 'emerald' : 'amber'} />}
@@ -150,15 +198,15 @@ export default function Generate() {
                 aria-label="Nome da grade"
               />
               <Button variant={salva ? 'secondary' : 'success'} icon={salva ? CheckCircle2 : Save} onClick={handleSave} disabled={salva}>
-                {salva ? 'Salva no histórico' : 'Salvar grade'}
+                {salva ? 'Salva no histórico' : idSalva ? 'Salvar ajustes' : 'Salvar grade'}
               </Button>
             </>
           }
-          onClose={() => setResultado(null)}
+          onClose={() => { setResultado(null); setGrade(null); }}
         >
-          {(resultado.conflitos.length > 0 || resultado.avisos.length > 0) && (
+          {((resultado.conflitos.length > 0 && grade === resultado.grade) || resultado.avisos.length > 0) && (
             <div className="no-print mx-auto mb-6 max-w-[1400px] space-y-3">
-              {resultado.conflitos.length > 0 && (
+              {resultado.conflitos.length > 0 && grade === resultado.grade && (
                 <Alert tone="error" title={`Conflitos (${resultado.conflitos.length})`}>
                   <ul className="list-disc space-y-0.5 pl-5">{resultado.conflitos.map(c => <li key={c}>{c}</li>)}</ul>
                 </Alert>
@@ -170,7 +218,16 @@ export default function Generate() {
               )}
             </div>
           )}
-          <GradeView grade={resultado.grade} horarios={resultado.horarios} nome={nomeGrade || 'grade'} />
+          {grade && (
+            <GradeView
+              grade={grade}
+              horarios={resultado.horarios}
+              nome={nomeGrade || 'grade'}
+              school={school}
+              bloqueios={bloqueios}
+              onChange={g => { setGrade(g); setSalva(false); }}
+            />
+          )}
         </GradeModal>
       )}
     </>

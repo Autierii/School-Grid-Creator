@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarClock, Eye, LayoutGrid, Pencil, Trash2, Wand2 } from 'lucide-react';
+import { CalendarClock, Eye, LayoutGrid, Pencil, Save, Trash2, Wand2 } from 'lucide-react';
 import { GradeModal, GradeView } from '../components/GradeView';
 import { Alert, Badge, Button, EmptyState, IconBadge, IconButton, PageHeader } from '../components/ui';
 import { api, mensagemDeErro } from '../lib/api';
 import { useDialogs } from '../lib/dialogs';
-import { useAction, useSchool } from '../lib/hooks';
+import { useAction, useBloqueios, useSchool } from '../lib/hooks';
 import type { Grade, Schedule } from '../lib/types';
 
 const dataHora = (iso: string) =>
@@ -18,8 +18,10 @@ export default function Schedules() {
   const schoolId = school?.id;
 
   const [schedules, setSchedules] = useState<Schedule[] | null>(null);
-  const [selected, setSelected] = useState<{ id: string; name: string; grade: Grade } | null>(null);
+  const [selected, setSelected] = useState<{ id: string; name: string; grade: Grade; alterada?: boolean } | null>(null);
+  const [salvando, setSalvando] = useState(false);
   const [error, setError] = useState('');
+  const bloqueios = useBloqueios(schoolId);
 
   const fetchSchedules = useCallback(() => {
     if (!schoolId) return;
@@ -46,6 +48,28 @@ export default function Schedules() {
     } catch {
       toast('Os dados desta grade estão corrompidos.', 'error');
     }
+  };
+
+  const handleSalvarAjustes = async () => {
+    if (!selected) return;
+    setSalvando(true);
+    try {
+      await api(`/schedules/${selected.id}`, { method: 'PUT', json: { data: JSON.stringify(selected.grade) } });
+      setSelected({ ...selected, alterada: false });
+      fetchSchedules();
+      toast('Ajustes salvos.');
+    } catch (e) {
+      toast(mensagemDeErro(e), 'error');
+    }
+    setSalvando(false);
+  };
+
+  const fecharGrade = async () => {
+    if (selected?.alterada) {
+      const ok = await confirm({ title: 'Descartar ajustes?', message: 'Você trocou aulas de lugar e não salvou.', confirmLabel: 'Descartar', danger: true });
+      if (!ok) return;
+    }
+    setSelected(null);
   };
 
   const turmasDa = (s: Schedule) => {
@@ -92,11 +116,18 @@ export default function Schedules() {
       {selected && (
         <GradeModal
           titulo={selected.name}
-          subtitulo="Grade salva no histórico"
+          subtitulo={selected.alterada ? 'Ajustes ainda não salvos' : 'Grade salva no histórico'}
           icone={<IconBadge icon={LayoutGrid} />}
-          onClose={() => setSelected(null)}
+          acoes={selected.alterada && <Button variant="success" icon={Save} loading={salvando} onClick={handleSalvarAjustes}>Salvar ajustes</Button>}
+          onClose={fecharGrade}
         >
-          <GradeView grade={selected.grade} nome={selected.name} />
+          <GradeView
+            grade={selected.grade}
+            nome={selected.name}
+            school={school}
+            bloqueios={bloqueios}
+            onChange={grade => setSelected(s => s && { ...s, grade, alterada: true })}
+          />
         </GradeModal>
       )}
     </>
