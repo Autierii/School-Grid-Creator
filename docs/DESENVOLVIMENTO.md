@@ -249,3 +249,23 @@ npm run check
 | Porta 3001/5173 em uso | Encerre o processo antigo ou mude `PORT` no `backend/.env` / `npx vite --port …`. |
 | Frontend: *"Não foi possível conectar ao servidor"* | Backend fora do ar ou `VITE_API_URL` errado. |
 | Avisos `LF will be replaced by CRLF` no git | Inofensivos no Windows. |
+
+---
+
+## Produção e deploy automático
+
+O site roda no PC do Rafael: `npm run build` + `npm start` (porta 3001, o backend serve também a interface) e o **Tailscale Funnel** publica em `https://pc-autieri.tailf1f1ef.ts.net:10000` (`tailscale funnel --bg --https=10000 http://127.0.0.1:3001`).
+
+A cada push na `main`, o GitHub Actions (`.github/workflows/ci.yml`) roda o CI e, se passar, o job **deploy**:
+
+1. chama `POST /api/deploy` com `Authorization: Bearer <DEPLOY_TOKEN>`;
+2. o servidor roda `scripts/deploy.ps1` em segundo plano, que confere se o repositório está na `main`, faz `git merge --ff-only origin/main` (nunca apaga alterações locais), copia o banco para `backend/prisma/backups/` (guarda as 10 últimas), para o servidor, instala dependências, roda `db:push` e `build` e sobe o servidor de novo (mesmo se algo falhar);
+3. o job espera `GET /api/health` responder com `versao` igual ao commit (até 10 min).
+
+| Onde | O quê |
+|---|---|
+| `backend/.env` | `DEPLOY_TOKEN` (sem ele a rota responde 404) |
+| Secrets do repositório | `DEPLOY_TOKEN` (mesmo valor) e `DEPLOY_URL` (endereço do site, sem `/api`) |
+| Logs no PC | `deploy.log` (atualizações) e `servidor.log` (saída do servidor), na raiz do repositório |
+
+Para atualizar à mão: `powershell -File scripts\deploy.ps1`. Se o PC estiver desligado no push, o job falha; depois é só rodar o script ou fazer *Re-run* do job no GitHub.

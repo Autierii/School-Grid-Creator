@@ -8,6 +8,7 @@ import { teachersRouter } from './routes/teachers';
 import { subjectsRouter } from './routes/subjects';
 import { classesRouter } from './routes/classes';
 import { schedulesRouter } from './routes/schedules';
+import { deployRouter, VERSAO } from './routes/deploy';
 
 /** Monta o app Express (sem chamar `listen`, para facilitar testes). */
 export function createApp() {
@@ -17,10 +18,10 @@ export function createApp() {
   app.use(express.json({ limit: '5mb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true });
+    res.json({ ok: true, versao: VERSAO });
   });
 
-  app.use('/api', schoolsRouter, teachersRouter, subjectsRouter, classesRouter, schedulesRouter);
+  app.use('/api', schoolsRouter, teachersRouter, subjectsRouter, classesRouter, schedulesRouter, deployRouter);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Rota não encontrada.' });

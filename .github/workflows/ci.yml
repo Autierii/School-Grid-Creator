@@ -20,3 +20,29 @@ jobs:
             frontend/package-lock.json
       - run: npm run setup
       - run: npm run check
+
+  # Depois do CI passar na main, pede ao servidor (PC com Tailscale Funnel) para se atualizar
+  # e espera ele responder com este commit. Ver scripts/deploy.ps1 e docs/DESENVOLVIMENTO.md.
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    env:
+      DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+      DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+    steps:
+      - name: Pede a atualização do servidor
+        run: |
+          curl -fsS --retry 3 --retry-delay 10 -X POST \
+            -H "Authorization: Bearer $DEPLOY_TOKEN" "$DEPLOY_URL/api/deploy"
+      - name: Espera a nova versão no ar
+        run: |
+          for i in $(seq 1 60); do
+            versao=$(curl -fsS -m 10 "$DEPLOY_URL/api/health" | jq -r '.versao // empty' || true)
+            if [ "$versao" = "$GITHUB_SHA" ]; then echo "No ar: $versao"; exit 0; fi
+            echo "Ainda em ${versao:-(fora do ar)}, aguardando..."
+            sleep 10
+          done
+          echo "::error::A versão $GITHUB_SHA não subiu em 10 minutos. Veja deploy.log no PC."
+          exit 1

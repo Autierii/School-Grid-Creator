@@ -179,6 +179,7 @@ Tudo funciona sem configuração. Se precisar, copie `backend/.env.example` para
 |---|---|---|---|
 | backend | `PORT` | `3001` | Porta da API |
 | backend | `GEMINI_API_KEY` | — | Chave Gemini do site: quem não tem chave usa a IA por ela (se o limite acabar, a tela ensina a pessoa a usar a própria) |
+| backend | `DEPLOY_TOKEN` | — | Ativa o deploy automático (`POST /api/deploy`, chamado pelo GitHub Actions) |
 | backend | `GEMINI_MODEL` | `gemini-flash-latest` | Modelo usado na importação via Gemini |
 | backend | `GEMINI_MODEL_RESERVA` | `gemini-3.5-flash` | Usado quando o modelo principal está sobrecarregado |
 | backend | `CLAUDE_MODEL` | `claude-opus-5-5` | Modelo usado na importação via Claude |
