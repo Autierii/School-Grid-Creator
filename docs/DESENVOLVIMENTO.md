@@ -16,6 +16,7 @@ Tudo o que você precisa para rodar, modificar e contribuir com o projeto.
 - [Receitas](#receitas)
 - [Checklist antes do commit](#checklist-antes-do-commit)
 - [Solução de problemas](#solução-de-problemas)
+- [Produção e deploy automático](#produção-e-deploy-automático)
 
 ---
 
