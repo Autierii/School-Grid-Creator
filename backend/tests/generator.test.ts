@@ -100,3 +100,37 @@ test('recusa lista de horários vazia ou repetida', async () => {
 test('recusa escola sem nenhuma aula atribuída', async () => {
   await assert.rejects(resolverGrade([], HORARIOS), GradeImpossivelError);
 });
+
+test('coloca as aulas nos horários preferidos do professor quando dá', async () => {
+  const preferidos = DIAS.flatMap(dia => ['7h', '8h'].map(hora => ({ dia, hora })));
+  const materias: MateriaReq[] = [
+    { id: 'MAT', sigla: 'MAT', professores: [{ id: 'Ana', nome: 'Ana', indisponibilidades: [], preferencias: preferidos, turmas: [{ id: '1A', nome: '1A', aulas: 5 }, { id: '1B', nome: '1B', aulas: 5 }] }] },
+    materia('POR', 'Bruno', { '1A': 5, '1B': 5 }),
+  ];
+  const r = await resolverGrade(materias, HORARIOS, { tempoPreferenciasMs: 2000 });
+
+  assert.equal(r.completa, true);
+  assert.equal(r.foraDoPreferido, 0);
+  for (const turma of ['1A', '1B']) {
+    for (const dia of DIAS) {
+      for (const hora of ['9h', '10h', '11h']) assert.notEqual(r.grade[turma][dia][hora], 'MAT (Ana)');
+    }
+  }
+});
+
+test('com "preferir aulas duplas", junta as aulas da mesma matéria em pares seguidos', async () => {
+  const materias = [
+    materia('MAT', 'Ana', { '1A': 4 }),
+    materia('POR', 'Bruno', { '1A': 4 }),
+    materia('HIS', 'Carla', { '1A': 2 }),
+  ];
+  const r = await resolverGrade(materias, HORARIOS, { preferirDuplas: true, tempoPreferenciasMs: 2000 });
+
+  assert.equal(r.completa, true);
+  assert.deepEqual(r.duplas, { formadas: 5, possiveis: 5 });
+});
+
+test('sem a opção de aulas duplas, não informa duplas', async () => {
+  const r = await resolverGrade([materia('MAT', 'Ana', { '1A': 4 })], HORARIOS);
+  assert.equal(r.duplas, undefined);
+});

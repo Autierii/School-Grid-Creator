@@ -4,7 +4,14 @@ export const VAGO = "—";
 
 export interface Indisponibilidade { dia: string; hora: string }
 export interface TurmaReq { id: string; nome: string; aulas: number }
-export interface ProfessorReq { id: string; nome: string; indisponibilidades: Indisponibilidade[]; turmas: TurmaReq[] }
+export interface ProfessorReq {
+  id: string;
+  nome: string;
+  indisponibilidades: Indisponibilidade[];
+  /** Horários em que prefere dar aula (preferência, não obrigação). */
+  preferencias?: Indisponibilidade[];
+  turmas: TurmaReq[];
+}
 export interface MateriaReq { id: string; sigla: string; professores: ProfessorReq[] }
 
 // grade[turma][dia][hora] = "SIGLA (Professor)" ou VAGO
@@ -16,15 +23,25 @@ export interface ResultadoGrade {
   conflitos: string[];   // problemas graves que sobraram na grade
   avisos: string[];      // preferências não atendidas / dados suspeitos
   tempoMs: number;
+  /** Aulas duplas formadas (pares de aulas seguidas da mesma matéria no mesmo dia), se pedido. */
+  duplas?: { formadas: number; possiveis: number };
+  /** Aulas de professores com horários preferidos que ficaram fora deles. */
+  foraDoPreferido: number;
 }
 
 export interface OpcoesGerador {
   tempoLimiteMs?: number;
   maxAulasMesmaMateriaPorDia?: number;
+  /** Tenta juntar as aulas da mesma matéria em pares seguidos no mesmo dia. */
+  preferirDuplas?: boolean;
+  /** Sem choques, para de buscar melhorias nas preferências depois deste tempo. */
+  tempoPreferenciasMs?: number;
 }
 
 const PESO_GRAVE = 100;   // choque de professor ou horário bloqueado
-const PESO_LEVE = 1;      // muitas aulas da mesma matéria no mesmo dia
+const PESO_DIA = 3;       // mais de N aulas da mesma matéria no dia (pesa mais que as preferências)
+const PESO_LEVE = 1;      // preferências: aula fora do horário preferido, aula dupla desfeita
+const ITERACOES_SEM_MELHORA = 20000; // sem choques e sem melhora por tanto tempo: encerra
 
 export class GradeImpossivelError extends Error {
   constructor(public problemas: string[]) {
@@ -48,6 +65,8 @@ export async function resolverGrade(
   const inicio = Date.now();
   const tempoLimite = opcoes.tempoLimiteMs ?? 20000;
   const maxPorDia = opcoes.maxAulasMesmaMateriaPorDia ?? 2;
+  const duplas = opcoes.preferirDuplas ?? false;
+  const tempoPreferencias = opcoes.tempoPreferenciasMs ?? 4000;
 
   if (horarios.length === 0) throw new GradeImpossivelError(["Informe pelo menos um horário de aula."]);
   if (new Set(horarios).size !== horarios.length) throw new GradeImpossivelError(["Existem horários repetidos na lista de blocos de aula."]);
@@ -60,9 +79,12 @@ export async function resolverGrade(
   // --- Indexa turmas, professores e pares turma/matéria ---
   const turmas: { id: string; nome: string }[] = [];
   const turmaIdx = new Map<string, number>();
-  const profs: { id: string; nome: string; indisp: boolean[]; carga: number }[] = [];
+  // foraPref[s] = slot fora dos horários preferidos (só quando o professor marcou algum)
+  const profs: { id: string; nome: string; indisp: boolean[]; foraPref: boolean[]; carga: number }[] = [];
   const profIdx = new Map<string, number>();
   const pares = new Map<string, number>();
+  const parTurma: number[] = []; // turma de cada par turma/matéria
+  const parTotal: number[] = [];  // aulas semanais de cada par
   const aulas: { turma: number; prof: number; par: number; sigla: string }[] = [];
   const avisos: string[] = [];
 
@@ -72,7 +94,7 @@ export async function resolverGrade(
       if (p === undefined) {
         p = profs.length;
         profIdx.set(prof.id, p);
-        profs.push({ id: prof.id, nome: prof.nome, indisp: new Array(S).fill(false), carga: 0 });
+        profs.push({ id: prof.id, nome: prof.nome, indisp: new Array(S).fill(false), foraPref: new Array(S).fill(false), carga: 0 });
         for (const ind of prof.indisponibilidades ?? []) {
           const s = slotIndex.get(`${ind?.dia}|${String(ind?.hora ?? "").trim()}`);
           if (s === undefined) {
@@ -81,6 +103,12 @@ export async function resolverGrade(
             profs[p].indisp[s] = true;
           }
         }
+        const preferidos = new Set<number>();
+        for (const r of prof.preferencias ?? []) {
+          const s = slotIndex.get(`${r?.dia}|${String(r?.hora ?? "").trim()}`);
+          if (s !== undefined) preferidos.add(s);
+        }
+        if (preferidos.size > 0) profs[p].foraPref = profs[p].foraPref.map((_, s) => !preferidos.has(s));
       }
 
       for (const turma of prof.turmas) {
@@ -94,7 +122,8 @@ export async function resolverGrade(
         }
         const chavePar = `${t}|${mat.id}`;
         let par = pares.get(chavePar);
-        if (par === undefined) { par = pares.size; pares.set(chavePar, par); }
+        if (par === undefined) { par = pares.size; pares.set(chavePar, par); parTurma.push(t); parTotal.push(0); }
+        parTotal[par] += qtd;
         for (let i = 0; i < qtd; i++) aulas.push({ turma: t, prof: p, par, sigla: mat.sigla });
         profs[p].carga += qtd;
       }
@@ -133,27 +162,63 @@ export async function resolverGrade(
   };
   const custoParDia = (par: number, d: number) => Math.max(0, parDia[par * D + d] - maxPorDia);
 
+  // Aulas da matéria `par` no dia `d` sem outra da mesma matéria logo antes ou depois (aula dupla desfeita).
+  const avulsas = (par: number, d: number) => {
+    if (!duplas || parTotal[par] < 2) return 0;
+    const linha = grid[parTurma[par]];
+    const da = (h: number) => h >= 0 && h < H && linha[d * H + h] >= 0 && aulas[linha[d * H + h]].par === par;
+    let n = 0;
+    for (let h = 0; h < H; h++) if (da(h) && !da(h - 1) && !da(h + 1)) n++;
+    return n;
+  };
+
   // Retorna a variação de custo ao adicionar (+1) ou remover (-1) a aula `a` do slot `s`.
   const mover = (a: number, s: number, sinal: 1 | -1) => {
     const { prof, par } = aulas[a];
     const d = Math.floor(s / H);
-    const antes = PESO_GRAVE * custoProfSlot(prof, s) + PESO_LEVE * custoParDia(par, d);
+    const antes = PESO_GRAVE * custoProfSlot(prof, s) + PESO_DIA * custoParDia(par, d);
     ocupacaoProf[prof * S + s] += sinal;
     parDia[par * D + d] += sinal;
-    const depois = PESO_GRAVE * custoProfSlot(prof, s) + PESO_LEVE * custoParDia(par, d);
-    return depois - antes;
+    const depois = PESO_GRAVE * custoProfSlot(prof, s) + PESO_DIA * custoParDia(par, d);
+    return depois - antes + sinal * PESO_LEVE * (profs[prof].foraPref[s] ? 1 : 0);
   };
 
   const trocar = (t: number, s1: number, s2: number) => {
     const a = grid[t][s1], b = grid[t][s2];
+    // Matérias e dias afetados pela troca, para recalcular as aulas duplas.
+    const afetados: [number, number][] = [];
+    if (duplas) {
+      for (const x of [a, b]) {
+        if (x < 0) continue;
+        for (const s of [s1, s2]) {
+          const d = Math.floor(s / H);
+          if (!afetados.some(([p, dd]) => p === aulas[x].par && dd === d)) afetados.push([aulas[x].par, d]);
+        }
+      }
+    }
     let delta = 0;
+    for (const [p, d] of afetados) delta -= PESO_LEVE * avulsas(p, d);
     if (a >= 0) delta += mover(a, s1, -1);
     if (b >= 0) delta += mover(b, s2, -1);
     if (a >= 0) delta += mover(a, s2, 1);
     if (b >= 0) delta += mover(b, s1, 1);
     grid[t][s1] = b;
     grid[t][s2] = a;
+    for (const [p, d] of afetados) delta += PESO_LEVE * avulsas(p, d);
     return delta;
+  };
+
+  /** Custo completo da grade atual (usado depois da solução inicial). */
+  const custoTotal = () => {
+    let c = 0;
+    for (let p = 0; p < P; p++) for (let s = 0; s < S; s++) c += PESO_GRAVE * custoProfSlot(p, s);
+    for (let par = 0; par < pares.size; par++) {
+      for (let d = 0; d < D; d++) c += PESO_DIA * custoParDia(par, d) + PESO_LEVE * avulsas(par, d);
+    }
+    for (let t = 0; t < T; t++) {
+      for (let s = 0; s < S; s++) if (grid[t][s] >= 0 && profs[aulas[grid[t][s]].prof].foraPref[s]) c += PESO_LEVE;
+    }
+    return c;
   };
 
   // --- Solução inicial gulosa: aulas de professores mais "apertados" primeiro ---
@@ -165,19 +230,21 @@ export async function resolverGrade(
     for (let s = 0; s < S; s++) {
       if (grid[turma][s] !== -1) continue;
       const c = PESO_GRAVE * ((ocupacaoProf[prof * S + s] > 0 ? 1 : 0) + (profs[prof].indisp[s] ? 1 : 0))
-        + PESO_LEVE * (parDia[par * D + Math.floor(s / H)] >= maxPorDia ? 1 : 0)
+        + PESO_DIA * (parDia[par * D + Math.floor(s / H)] >= maxPorDia ? 1 : 0) + PESO_LEVE * (profs[prof].foraPref[s] ? 1 : 0)
         + Math.random() * 0.5;
       if (c < melhorCusto) { melhorCusto = c; melhor = s; }
     }
     grid[turma][melhor] = a;
-    custo += mover(a, melhor, 1);
+    mover(a, melhor, 1);
   }
+  custo = custoTotal();
 
   // --- Busca tabu ---
   const tabu = new Int32Array(aulas.length * S); // iteração até a qual a aula não pode voltar ao slot
   let melhorCusto = custo;
   let melhorGrid = grid.map(r => r.slice());
   let semMelhora = 0;
+  let iterMelhor = 0;
   let ultimaPausa = Date.now();
 
   const celulaConflitante = (t: number, s: number) => {
@@ -186,10 +253,14 @@ export async function resolverGrade(
     const { prof, par } = aulas[a];
     const grave = ocupacaoProf[prof * S + s] > 1 || profs[prof].indisp[s];
     if (grave) return 2;
-    return parDia[par * D + Math.floor(s / H)] > maxPorDia ? 1 : 0;
+    const d = Math.floor(s / H);
+    return parDia[par * D + d] > maxPorDia || profs[prof].foraPref[s] || avulsas(par, d) > 0 ? 1 : 0;
   };
 
   for (let iter = 1; custo > 0 && Date.now() - inicio < tempoLimite; iter++) {
+    // Sem choques, as preferências podem não ter solução perfeita: para quando estagnar.
+    if (melhorCusto < PESO_GRAVE && (iter - iterMelhor > ITERACOES_SEM_MELHORA || Date.now() - inicio > tempoPreferencias)) break;
+
     if (Date.now() - ultimaPausa > 50) {
       await new Promise(r => setImmediate(r)); // não trava o servidor
       ultimaPausa = Date.now();
@@ -233,6 +304,7 @@ export async function resolverGrade(
       melhorCusto = custo;
       melhorGrid = grid.map(r => r.slice());
       semMelhora = 0;
+      iterMelhor = iter;
     } else if (++semMelhora > 3000) {
       // Estagnou: volta à melhor solução e embaralha um pouco
       for (let tt = 0; tt < T; tt++) {
@@ -256,6 +328,7 @@ export async function resolverGrade(
   const conflitos: string[] = [];
   const grade: Grade = {};
   const profNoSlot = new Map<string, string[]>();
+  const foraPorProf = new Map<number, number>();
 
   turmas.forEach((turma, t) => {
     grade[turma.nome] = {};
@@ -273,6 +346,7 @@ export async function resolverGrade(
         profNoSlot.set(chave, [...(profNoSlot.get(chave) ?? []), turma.nome]);
         if (prof.indisp[d * H + h]) conflitos.push(`${prof.nome} está bloqueado(a) em ${dia} ${hora}, mas ficou com aula na turma ${turma.nome}.`);
         contagem.set(aula.sigla, (contagem.get(aula.sigla) ?? 0) + 1);
+        if (prof.foraPref[d * H + h]) foraPorProf.set(aula.prof, (foraPorProf.get(aula.prof) ?? 0) + 1);
       });
       contagem.forEach((n, sigla) => {
         if (n > maxPorDia) avisos.push(`Turma ${turma.nome} tem ${n} aulas de ${sigla} na ${dia}.`);
@@ -285,5 +359,31 @@ export async function resolverGrade(
     conflitos.push(`${profs[p].nome} ficou em ${ts.length} turmas ao mesmo tempo (${ts.join(", ")}) em ${DIAS[Math.floor(s / H)]} ${horarios[s % H]}.`);
   });
 
-  return { grade, completa: conflitos.length === 0, conflitos, avisos, tempoMs: Date.now() - inicio };
+  foraPorProf.forEach((n, p) => {
+    avisos.push(`${n} de ${profs[p].carga} aulas de ${profs[p].nome} ficaram fora dos horários preferidos.`);
+  });
+
+  // Conta as aulas duplas: sequências da mesma matéria no dia, de duas em duas.
+  let duplasInfo: ResultadoGrade["duplas"];
+  if (duplas) {
+    let formadas = 0;
+    for (let t = 0; t < T; t++) {
+      for (let d = 0; d < D; d++) {
+        let seq = 0;
+        for (let h = 0; h <= H; h++) {
+          const atual = h < H ? melhorGrid[t][d * H + h] : -1;
+          const anterior = h > 0 ? melhorGrid[t][d * H + h - 1] : -1;
+          if (atual >= 0 && anterior >= 0 && aulas[atual].par === aulas[anterior].par) seq++;
+          else { formadas += Math.floor((seq + 1) / 2); seq = 0; }
+        }
+      }
+    }
+    const possiveis = parTotal.reduce((s, n) => s + Math.floor(n / 2), 0);
+    duplasInfo = { formadas, possiveis };
+  }
+
+  return {
+    grade, completa: conflitos.length === 0, conflitos, avisos, tempoMs: Date.now() - inicio,
+    duplas: duplasInfo, foraDoPreferido: [...foraPorProf.values()].reduce((s, n) => s + n, 0),
+  };
 }

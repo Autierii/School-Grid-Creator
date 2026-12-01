@@ -37,7 +37,8 @@ O **School Grid Creator** resolve isso para você. Você cadastra professores, d
 |---|---|---|
 | 🧠 | **Gerador inteligente** | Busca tabu orientada a conflitos: zero choques de professor, horários bloqueados respeitados e no máximo 2 aulas da mesma matéria por dia. |
 | 🔍 | **Verificador de viabilidade** | Antes de gerar, diz exatamente por que uma grade é impossível (ex.: *"Ana precisa dar 10 aulas, mas só tem 9 horários livres"*). |
-| 🗓️ | **Restrições clicáveis** | Marque os horários em que cada professor **não** pode dar aula clicando numa tabela dia × horário (ou um dia/horário inteiro de uma vez). |
+| 🗓️ | **Bloqueios e preferências clicáveis** | Marque numa tabela dia × horário onde cada professor **não pode** dar aula (o gerador respeita sempre) e onde **prefere** dar aula (o gerador tenta atender). |
+| 🧩 | **Preferir aulas duplas** | Opção para juntar as aulas da mesma disciplina em pares seguidos no mesmo dia. |
 | 🧭 | **Visão geral guiada** | Painel da escola com números e um checklist de primeiros passos. |
 | 👀 | **Três visões da grade** | **Por turma**, **por dia** (todas as turmas lado a lado, o formato do mural) ou **por professor**. |
 | ✋ | **Ajuste manual** | Clique numa aula e depois em outro horário da turma para trocar as duas. Os destinos sem choque ficam em verde e os choques (professor em duas turmas ou em horário bloqueado) em vermelho. |

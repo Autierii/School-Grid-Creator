@@ -135,10 +135,13 @@ Renomeia. → `{ "name": "Maria Silva" }`
 
 ### `PUT /teachers/:teacherId/restrictions`
 
-Substitui **todas** as restrições:
+Substitui **todos** os horários bloqueados (`restrictions`) e/ou preferidos (`preferencias`). Cada campo é opcional:
 
 ```json
-{ "restrictions": [{ "dia": "Segunda", "hora": "7h" }, { "dia": "Sexta", "hora": "11h" }] }
+{
+  "restrictions": [{ "dia": "Segunda", "hora": "7h" }, { "dia": "Sexta", "hora": "11h" }],
+  "preferencias": [{ "dia": "Terça", "hora": "8h" }]
+}
 ```
 
 Dias válidos: `Segunda`, `Terça`, `Quarta`, `Quinta`, `Sexta`. A `hora` deve ser igual ao nome de um bloco de aula.
@@ -257,10 +260,10 @@ Uma atribuição diz: *"professor X dá N aulas semanais de Y na turma Z"*.
 ### `POST /schools/:schoolId/generate`
 
 ```json
-{ "horarios": ["7h", "7h50", "8h40", "9h50", "10h40"] }
+{ "horarios": ["7h", "7h50", "8h40", "9h50", "10h40"], "preferirDuplas": true }
 ```
 
-`horarios` é opcional (padrão `["7h","8h","9h","10h","11h"]`) e fica salvo em `School.horarios`.
+`horarios` é opcional (padrão `["7h","8h","9h","10h","11h"]`) e fica salvo em `School.horarios`. `preferirDuplas` (padrão `false`) fica salvo em `School.preferirDuplas`.
 
 **200 — grade gerada**
 
@@ -287,6 +290,8 @@ Uma atribuição diz: *"professor X dá N aulas semanais de Y na turma Z"*.
 | `conflitos` | Problemas rígidos que sobraram (normalmente vazio) |
 | `avisos` | Preferências não atendidas e dados suspeitos |
 | `tempoMs` | Tempo de cálculo |
+| `duplas` | `{ formadas, possiveis }`, só com `preferirDuplas` |
+| `foraDoPreferido` | Aulas que ficaram fora dos horários preferidos dos professores |
 
 **422 — grade impossível**
 

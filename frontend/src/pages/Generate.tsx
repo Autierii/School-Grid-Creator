@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Clock, Gauge, Layers, Play, Save, Users } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, Gauge, Layers, Play, Save, SlidersHorizontal, Users } from 'lucide-react';
 import HorariosEditor from '../components/HorariosEditor';
 import { GradeModal, GradeView } from '../components/GradeView';
 import { Alert, Button, Card, IconBadge, Input, PageHeader } from '../components/ui';
@@ -25,6 +25,9 @@ export default function Generate() {
   const [nomeGrade, setNomeGrade] = useState('');
   const [salva, setSalva] = useState(false);
   const [idSalva, setIdSalva] = useState<string | null>(null);
+  // `null` = ainda não mexeu: usa a opção salva na escola.
+  const [duplasEditado, setDuplasEditado] = useState<boolean | null>(null);
+  const preferirDuplas = duplasEditado ?? school?.preferirDuplas ?? false;
   // Grade exibida: começa igual à gerada e muda com os ajustes manuais.
   const [grade, setGrade] = useState<Grade | null>(null);
   const bloqueios = useBloqueios(school?.id);
@@ -69,7 +72,7 @@ export default function Generate() {
     setSalva(false);
     setIdSalva(null);
     try {
-      const data = await api<ResultadoGrade>(`/schools/${school.id}/generate`, { method: 'POST', json: { horarios } });
+      const data = await api<ResultadoGrade>(`/schools/${school.id}/generate`, { method: 'POST', json: { horarios, preferirDuplas } });
       setResultado(data);
       setGrade(data.grade);
       setNomeGrade(`Grade de ${new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`);
@@ -123,6 +126,27 @@ export default function Generate() {
             </Alert>
           )}
 
+          <div className="mt-6 border-t border-slate-200/70 pt-5">
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900"><SlidersHorizontal size={15} className="text-slate-400" /> Preferências</h3>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl p-3 ring-1 ring-inset ring-slate-200 transition-colors hover:bg-slate-50">
+              <input
+                type="checkbox"
+                checked={preferirDuplas}
+                onChange={e => setDuplasEditado(e.target.checked)}
+                className="mt-0.5 size-4 shrink-0 accent-brand-600"
+              />
+              <span>
+                <span className="block text-sm font-medium text-slate-900">Preferir aulas duplas?</span>
+                <span className="block text-xs text-slate-500">
+                  Tenta juntar as aulas da mesma disciplina em pares seguidos no mesmo dia (ex.: 2 aulas de Matemática em sequência). Leva alguns segundos a mais.
+                </span>
+              </span>
+            </label>
+            <p className="mt-2 text-xs text-slate-500">
+              As preferências de horário de cada professor são marcadas na tela de Professores, na aba Horários.
+            </p>
+          </div>
+
           <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-200/70 pt-5 sm:flex-row sm:justify-end">
             {alterado && (
               <Button variant="secondary" icon={Save} loading={salvandoHorarios} onClick={handleSaveHorarios} disabled={!horarios.length}>
@@ -173,7 +197,7 @@ export default function Generate() {
             </div>
           )}
           <p className="mt-5 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-500 ring-1 ring-inset ring-slate-200/60">
-            O gerador garante: nenhum professor em duas turmas ao mesmo tempo, horários bloqueados respeitados e no máximo 2 aulas da mesma disciplina por dia em cada turma.
+            O gerador garante: nenhum professor em duas turmas ao mesmo tempo, horários bloqueados respeitados e no máximo 2 aulas da mesma disciplina por dia em cada turma. Depois disso, tenta atender as preferências: horários preferidos dos professores e, se marcado, aulas duplas.
           </p>
         </Card>
       </div>
@@ -184,7 +208,10 @@ export default function Generate() {
           subtitulo={grade !== resultado.grade
             ? 'Ajustada manualmente · os choques, se houver, aparecem em vermelho'
             : resultado.completa
-            ? `Nenhum choque de horário · resolvida em ${resultado.tempoMs < 1000 ? `${resultado.tempoMs} ms` : `${(resultado.tempoMs / 1000).toFixed(1)} s`}`
+            ? [
+                `Nenhum choque de horário · resolvida em ${resultado.tempoMs < 1000 ? `${resultado.tempoMs} ms` : `${(resultado.tempoMs / 1000).toFixed(1)} s`}`,
+                resultado.duplas && `${resultado.duplas.formadas} de ${resultado.duplas.possiveis} aulas duplas`,
+              ].filter(Boolean).join(' · ')
             : 'Não foi possível eliminar todos os choques. Veja os detalhes abaixo.'}
           icone={<IconBadge icon={resultado.completa ? CheckCircle2 : AlertTriangle} tone={resultado.completa ? 'emerald' : 'amber'} />}
           acoes={

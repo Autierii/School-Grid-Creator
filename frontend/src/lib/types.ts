@@ -15,6 +15,8 @@ export type School = {
   orgao: string | null;
   dre: string | null;
   ano: string | null;
+  /** Gerador tenta juntar aulas da mesma matéria em pares seguidos. */
+  preferirDuplas: boolean;
   /** Escola criada neste navegador (só o dono pode excluir). */
   minha: boolean;
   createdAt: string;
@@ -29,6 +31,8 @@ export type Teacher = {
   id: string;
   name: string;
   restrictions: string | null;
+  /** JSON [{dia, hora}] dos horários em que prefere dar aula. */
+  preferencias: string | null;
   subjects: Subject[];
   totalAulas: number;
 };
@@ -52,4 +56,6 @@ export type ResultadoGrade = {
   conflitos: string[];
   avisos: string[];
   tempoMs: number;
+  duplas?: { formadas: number; possiveis: number };
+  foraDoPreferido: number;
 };

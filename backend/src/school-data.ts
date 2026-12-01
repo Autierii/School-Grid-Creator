@@ -27,6 +27,7 @@ export async function carregarMaterias(prisma: PrismaClient, schoolId: string): 
           id: lesson.teacher.id,
           nome: lesson.teacher.name,
           indisponibilidades: parseRestricoes(lesson.teacher.restrictions),
+          preferencias: parseRestricoes(lesson.teacher.preferencias),
           turmas: [],
         };
         professores.set(lesson.teacherId, prof);

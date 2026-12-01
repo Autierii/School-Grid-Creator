@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, CalendarDays, Clock, Info, Pencil, Plus, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { BookOpen, CalendarDays, Clock, Info, Pencil, Plus, Star, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { Alert, Avatar, Badge, Button, EmptyState, IconButton, Modal, PageHeader, QuickAdd, SearchInput, Select, Tabs, TileButton, quickAddInputClass } from '../components/ui';
 import { api, DIAS, mensagemDeErro, parseRestricoes, plural } from '../lib/api';
 import { useDialogs } from '../lib/dialogs';
@@ -25,6 +25,9 @@ export default function Teachers() {
 
   const selected = teachers?.find(t => t.id === selectedId) ?? null;
   const restList = parseRestricoes(selected?.restrictions);
+  const prefList = parseRestricoes(selected?.preferencias);
+  // "Pincel" da grade de horários: o clique marca bloqueio ou preferência.
+  const [pincel, setPincel] = useState<'bloquear' | 'preferir'>('bloquear');
 
   const fetchTeachers = useCallback(() => {
     if (!schoolId) return;
@@ -54,31 +57,40 @@ export default function Teachers() {
   const unlinkSubject = (subjectId: string) =>
     selected && run(() => api(`/teachers/${selected.id}/subjects/${subjectId}`, { method: 'DELETE' }));
 
-  const saveRestrictions = async (list: Restricao[]) => {
+  const saveHorarios = async (restricoes: Restricao[], preferencias: Restricao[]) => {
     if (!selected) return;
     // Atualização otimista para o clique na grade parecer instantâneo
-    setTeachers(ts => ts?.map(t => (t.id === selected.id ? { ...t, restrictions: JSON.stringify(list) } : t)) ?? null);
+    setTeachers(ts => ts?.map(t => (t.id === selected.id ? { ...t, restrictions: JSON.stringify(restricoes), preferencias: JSON.stringify(preferencias) } : t)) ?? null);
     try {
-      await api(`/teachers/${selected.id}/restrictions`, { method: 'PUT', json: { restrictions: list } });
+      await api(`/teachers/${selected.id}/restrictions`, { method: 'PUT', json: { restrictions: restricoes, preferencias } });
     } catch (e) {
       toast(mensagemDeErro(e), 'error');
       fetchTeachers();
     }
   };
+  const saveRestrictions = (list: Restricao[]) => saveHorarios(list, prefList);
 
-  const isBlocked = (dia: string, hora: string) => restList.some(r => r.dia === dia && r.hora === hora);
-  const toggle = (dia: string, hora: string) =>
-    saveRestrictions(isBlocked(dia, hora) ? restList.filter(r => !(r.dia === dia && r.hora === hora)) : [...restList, { dia, hora }]);
-  const toggleDia = (dia: string) => {
-    const todos = horarios.every(h => isBlocked(dia, h));
-    const semDia = restList.filter(r => !(r.dia === dia && horarios.includes(r.hora)));
-    saveRestrictions(todos ? semDia : [...semDia, ...horarios.map(hora => ({ dia, hora }))]);
+  const tem = (lista: Restricao[], dia: string, hora: string) => lista.some(r => r.dia === dia && r.hora === hora);
+  const isBlocked = (dia: string, hora: string) => tem(restList, dia, hora);
+  const isPreferred = (dia: string, hora: string) => tem(prefList, dia, hora);
+
+  /**
+   * Marca as células com o pincel atual; se todas já estão marcadas, volta para "livre".
+   * Numa linha/coluna inteira, não mexe nas células que já têm a outra marcação.
+   */
+  const marcar = (todas: Restricao[], linha = false) => {
+    const alvo = pincel === 'bloquear' ? restList : prefList;
+    const outra = pincel === 'bloquear' ? prefList : restList;
+    const celulas = linha ? todas.filter(c => !tem(outra, c.dia, c.hora)) : todas;
+    const fora = (r: Restricao) => !tem(celulas, r.dia, r.hora);
+    const novaAlvo = celulas.every(c => tem(alvo, c.dia, c.hora)) ? alvo.filter(fora) : [...alvo.filter(fora), ...celulas];
+    const novaOutra = outra.filter(fora);
+    if (pincel === 'bloquear') saveHorarios(novaAlvo, novaOutra);
+    else saveHorarios(novaOutra, novaAlvo);
   };
-  const toggleHora = (hora: string) => {
-    const todos = DIAS.every(d => isBlocked(d, hora));
-    const semHora = restList.filter(r => r.hora !== hora);
-    saveRestrictions(todos ? semHora : [...semHora, ...DIAS.map(dia => ({ dia, hora }))]);
-  };
+  const toggle = (dia: string, hora: string) => marcar([{ dia, hora }]);
+  const toggleDia = (dia: string) => marcar(horarios.map(hora => ({ dia, hora })), true);
+  const toggleHora = (hora: string) => marcar(DIAS.map(dia => ({ dia, hora })), true);
   const outras = restList.filter(r => !horarios.includes(r.hora));
 
   const handleRename = async () => {
@@ -148,6 +160,7 @@ export default function Teachers() {
                   {nRest > 0
                     ? <Badge tone="amber"><Clock size={12} /> {plural(nRest, 'restrição', 'restrições')}</Badge>
                     : <Badge tone="emerald"><CalendarDays size={12} /> Disponível sempre</Badge>}
+                  {parseRestricoes(t.preferencias).length > 0 && <Badge tone="brand"><Star size={12} /> Tem preferências</Badge>}
                 </div>
               </div>
             </TileButton>
@@ -182,7 +195,7 @@ export default function Teachers() {
               onChange={setAba}
               tabs={[
                 { value: 'materias', label: 'Disciplinas', icon: BookOpen, count: selected.subjects.length },
-                { value: 'restricoes', label: 'Restrições de horário', icon: Clock, count: restList.length },
+                { value: 'restricoes', label: 'Horários', icon: Clock, count: restList.length + prefList.length },
               ]}
             />
           </div>
@@ -223,8 +236,21 @@ export default function Teachers() {
 
             {aba === 'restricoes' && (
               <div className="animate-fade-in space-y-5">
-                <Alert tone="warning">
-                  Clique nos horários em que <strong>{selected.name}</strong> <strong>não pode</strong> dar aula. Clique no dia ou no horário para marcar a linha/coluna inteira.
+                <div>
+                  <Tabs
+                    value={pincel}
+                    onChange={setPincel}
+                    tabs={[
+                      { value: 'bloquear', label: 'Marcar bloqueio', icon: X, count: restList.length },
+                      { value: 'preferir', label: 'Marcar preferência', icon: Star, count: prefList.length },
+                    ]}
+                  />
+                </div>
+                <Alert tone={pincel === 'bloquear' ? 'warning' : 'info'}>
+                  {pincel === 'bloquear'
+                    ? <>Clique nos horários em que <strong>{selected.name}</strong> <strong>não pode</strong> dar aula. O gerador nunca coloca aula nesses horários.</>
+                    : <>Clique nos horários em que <strong>{selected.name}</strong> <strong>prefere</strong> dar aula. O gerador tenta encaixar as aulas nesses horários, sem garantia.</>}
+                  {' '}Clique no dia ou no horário para marcar a linha/coluna inteira.
                   Os horários são configurados em <Link to="../generate" className="font-semibold underline">Gerar nova grade</Link>.
                 </Alert>
 
@@ -235,7 +261,7 @@ export default function Teachers() {
                         <th className="p-3 text-left text-xs font-semibold text-slate-400 uppercase">Horário</th>
                         {DIAS.map(d => (
                           <th key={d} className="border-l border-slate-200 p-1.5">
-                            <button onClick={() => toggleDia(d)} className="w-full rounded-md px-2 py-1.5 text-xs font-bold text-slate-500 uppercase hover:bg-amber-100 hover:text-amber-800" title={`Bloquear/liberar ${d} inteira`}>
+                            <button onClick={() => toggleDia(d)} className="w-full rounded-md px-2 py-1.5 text-xs font-bold text-slate-500 uppercase hover:bg-slate-100 hover:text-slate-900" title={`Marcar/desmarcar ${d} inteira`}>
                               {d}
                             </button>
                           </th>
@@ -246,21 +272,25 @@ export default function Teachers() {
                       {horarios.map(h => (
                         <tr key={h} className="border-t border-slate-200">
                           <td className="p-1.5">
-                            <button onClick={() => toggleHora(h)} className="w-full rounded-md px-2 py-1.5 text-left font-semibold whitespace-nowrap text-slate-600 hover:bg-amber-100 hover:text-amber-800" title={`Bloquear/liberar ${h} em todos os dias`}>
+                            <button onClick={() => toggleHora(h)} className="w-full rounded-md px-2 py-1.5 text-left font-semibold whitespace-nowrap text-slate-600 hover:bg-slate-100 hover:text-slate-900" title={`Marcar/desmarcar ${h} em todos os dias`}>
                               {h}
                             </button>
                           </td>
                           {DIAS.map(d => {
                             const b = isBlocked(d, h);
+                            const pr = !b && isPreferred(d, h);
                             return (
                               <td key={d} className="border-l border-slate-200 p-1.5">
                                 <button
                                   onClick={() => toggle(d, h)}
-                                  aria-pressed={b}
-                                  aria-label={`${d} ${h}: ${b ? 'bloqueado' : 'livre'}`}
-                                  className={`flex h-10 w-full items-center justify-center gap-1 rounded-lg text-xs font-medium transition-all active:scale-95 ${b ? 'bg-linear-to-b from-amber-400 to-amber-500 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] hover:to-amber-600' : 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/60 hover:bg-emerald-100'}`}
+                                  aria-pressed={b || pr}
+                                  aria-label={`${d} ${h}: ${b ? 'bloqueado' : pr ? 'preferido' : 'livre'}`}
+                                  className={`flex h-10 w-full items-center justify-center gap-1 rounded-lg text-xs font-medium transition-all active:scale-95 ${
+                                    b ? 'bg-linear-to-b from-amber-400 to-amber-500 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] hover:to-amber-600'
+                                      : pr ? 'bg-linear-to-b from-brand-500 to-brand-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] hover:to-brand-500'
+                                      : 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/60 hover:bg-emerald-100'}`}
                                 >
-                                  {b ? <><X size={14} /> Bloqueado</> : 'Livre'}
+                                  {b ? <><X size={14} /> Bloqueado</> : pr ? <><Star size={13} /> Preferido</> : 'Livre'}
                                 </button>
                               </td>
                             );

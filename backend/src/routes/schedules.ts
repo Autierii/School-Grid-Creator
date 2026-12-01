@@ -14,13 +14,14 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 
 schedulesRouter.post('/schools/:schoolId/generate', async (req, res) => {
   const { schoolId } = req.params;
   const horarios = listaHorarios(req.body.horarios) ?? DEFAULT_HORARIOS;
+  const preferirDuplas = req.body.preferirDuplas === true;
 
-  // Lembra os horários usados para a próxima vez (e para a tela de restrições).
-  await prisma.school.update({ where: { id: schoolId }, data: { horarios: JSON.stringify(horarios) } });
+  // Lembra os horários e as opções usadas para a próxima vez (e para a tela de restrições).
+  await prisma.school.update({ where: { id: schoolId }, data: { horarios: JSON.stringify(horarios), preferirDuplas } });
 
   const materias = await carregarMaterias(prisma, schoolId);
   try {
-    const resultado = await resolverGrade(materias, horarios);
+    const resultado = await resolverGrade(materias, horarios, { preferirDuplas });
     res.json({ ...resultado, horarios });
   } catch (error) {
     if (error instanceof GradeImpossivelError) {

@@ -15,6 +15,7 @@ model School {
   orgao     String?  // cabeçalho dos impressos, ex.: "Prefeitura do Município de São Paulo · SME"
   dre       String?  // Diretoria Regional de Educação, ex.: "DRE Penha"
   ano       String?  // ano letivo mostrado nos impressos
+  preferirDuplas Boolean @default(false) // gerador tenta juntar aulas da mesma matéria em pares seguidos
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   
@@ -31,7 +32,8 @@ model Teacher {
   school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   
   classes   TeacherClassSubject[]
-  restrictions String? 
+  restrictions String?  // JSON [{dia, hora}] dos horários bloqueados
+  preferencias String?  // JSON [{dia, hora}] dos horários em que prefere dar aula
   subjects  Subject[] @relation("TeacherSubjects")
 }
 

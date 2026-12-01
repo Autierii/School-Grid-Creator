@@ -42,9 +42,13 @@ encontrar, para cada turma, em qual horário acontece cada aula.
 | 🔴 **Rígida** | Uma turma não tem duas aulas no mesmo horário | garantida pela representação |
 | 🔴 **Rígida** | Um professor não está em duas turmas no mesmo horário | 100 por choque |
 | 🔴 **Rígida** | Um professor não dá aula em horário bloqueado | 100 por aula |
-| 🟡 **Flexível** | Turma com no máximo `maxAulasMesmaMateriaPorDia` (padrão **2**) aulas da mesma matéria no dia | 1 por aula excedente |
+| 🟡 **Flexível** | Turma com no máximo `maxAulasMesmaMateriaPorDia` (padrão **2**) aulas da mesma matéria no dia | 3 por aula excedente |
+| 🟢 **Preferência** | Aula do professor dentro dos horários que ele marcou como preferidos (só se marcou algum) | 1 por aula fora |
+| 🟢 **Preferência** | Com `preferirDuplas`: aulas da mesma matéria em pares seguidos no mesmo dia | 1 por aula "avulsa" no dia (sem vizinha da mesma matéria) |
 
-O custo total é a soma ponderada. **Custo 0 = grade perfeita.** Como o peso rígido (100) é muito maior que o flexível (1), o algoritmo sempre prioriza eliminar choques.
+O custo total é a soma ponderada. **Custo 0 = grade perfeita.** Como o peso rígido (100) é muito maior que os outros, o algoritmo sempre prioriza eliminar choques; e o limite por dia (3) pesa mais que as preferências (1), então nunca é trocado por uma aula dupla.
+
+As preferências nem sempre podem ser todas atendidas (ex.: 5 aulas semanais formam no máximo 2 duplas). Por isso, depois de eliminar os choques, a busca para quando passa 20.000 iterações sem melhorar ou 4 s (`tempoPreferenciasMs`), e devolve a melhor grade encontrada.
 
 ---
 
@@ -160,7 +164,7 @@ A cada iteração:
 4. **Recorde**: se o custo bater o melhor, copia a solução.
 5. **Estagnação**: após 3000 iterações sem novo recorde, volta para a melhor solução, faz `2·T` trocas aleatórias (perturbação) e limpa a lista tabu.
 
-Para quando o custo chega a **0** ou quando estoura o **tempo limite** (padrão 20 s). A cada ~50 ms o laço faz `await setImmediate`, liberando o servidor para outras requisições.
+Para quando o custo chega a **0**, quando estoura o **tempo limite** (padrão 20 s) ou, já sem choques, quando as preferências estagnam (ver *Restrições*). A cada ~50 ms o laço faz `await setImmediate`, liberando o servidor para outras requisições.
 
 ---
 
@@ -205,6 +209,8 @@ import { resolverGrade, GradeImpossivelError } from './generator';
 const resultado = await resolverGrade(materias, ['7h', '8h', '9h'], {
   tempoLimiteMs: 20000,             // padrão 20000
   maxAulasMesmaMateriaPorDia: 2,    // padrão 2
+  preferirDuplas: false,            // padrão false
+  tempoPreferenciasMs: 4000,        // padrão 4000
 });
 
 resultado.grade;      // Grade
@@ -212,7 +218,11 @@ resultado.completa;   // boolean
 resultado.conflitos;  // string[]
 resultado.avisos;     // string[]
 resultado.tempoMs;    // number
+resultado.duplas;     // { formadas, possiveis } quando preferirDuplas
+resultado.foraDoPreferido; // aulas fora dos horários preferidos
 ```
+
+Cada professor em `materias` pode ter `preferencias: { dia, hora }[]` (horários preferidos), além de `indisponibilidades`.
 
 Lança `GradeImpossivelError` (com `.problemas: string[]`) quando o verificador detecta inviabilidade.
 
@@ -225,8 +235,8 @@ O formato de `materias` (`MateriaReq[]`) está em [ARQUITETURA.md](ARQUITETURA.m
 | Hoje | Possível evolução |
 |---|---|
 | 5 dias fixos (Segunda–Sexta) | Dias configuráveis por escola |
-| Só bloqueios rígidos | Preferências (peso flexível) por professor |
-| Sem noção de aulas geminadas | Restrição/peso para aulas consecutivas da mesma matéria |
+| Aulas duplas por adjacência na lista de horários (não sabe do intervalo) | Marcar o intervalo para não juntar aulas separadas pelo recreio |
+| Aulas duplas valem para todas as matérias | Escolher por disciplina |
 | Sem minimização de "janelas" do professor | Termo flexível para buracos no dia do professor |
 | Viabilidade só por contagem | Checagem por emparelhamento (fluxo) por slot |
 

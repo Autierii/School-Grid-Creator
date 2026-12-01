@@ -32,11 +32,12 @@ teachersRouter.put('/teachers/:teacherId', async (req, res) => {
   res.json(teacher);
 });
 
+// Horários bloqueados (`restrictions`) e preferidos (`preferencias`); cada campo é opcional.
 teachersRouter.put('/teachers/:teacherId/restrictions', async (req, res) => {
-  const teacher = await prisma.teacher.update({
-    where: { id: req.params.teacherId },
-    data: { restrictions: restricoesJson(req.body.restrictions) },
-  });
+  const data: { restrictions?: string; preferencias?: string } = {};
+  if (req.body.restrictions !== undefined) data.restrictions = restricoesJson(req.body.restrictions);
+  if (req.body.preferencias !== undefined) data.preferencias = restricoesJson(req.body.preferencias);
+  const teacher = await prisma.teacher.update({ where: { id: req.params.teacherId }, data });
   res.json(teacher);
 });
 
