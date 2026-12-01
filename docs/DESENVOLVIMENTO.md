@@ -255,18 +255,25 @@ npm run check
 
 ## Produção e deploy automático
 
-O site roda no PC do Rafael: `npm run build` + `npm start` (porta 3001, o backend serve também a interface) e o **Tailscale Funnel** publica em `https://pc-autieri.tailf1f1ef.ts.net:10000` (`tailscale funnel --bg --https=10000 http://127.0.0.1:3001`).
+O site roda no **Google Cloud**, na mesma VM do Snagger (`snagger`, e2-micro em us-central1-a), e fica em **https://snagger.tailf1f1ef.ts.net:8443** (Tailscale Funnel da VM; a porta 443 é do Snagger).
 
-A cada push na `main`, o GitHub Actions (`.github/workflows/ci.yml`) roda o CI e, se passar, o job **deploy**:
-
-1. chama `POST /api/deploy` com `Authorization: Bearer <DEPLOY_TOKEN>`;
-2. o servidor roda `scripts/deploy.ps1` em segundo plano, que confere se o repositório está na `main`, faz `git merge --ff-only origin/main` (nunca apaga alterações locais), copia o banco para `backend/prisma/backups/` (guarda as 10 últimas), para o servidor, instala dependências, roda `db:push` e `build` e sobe o servidor de novo (mesmo se algo falhar);
-3. o job espera `GET /api/health` responder com `versao` igual ao commit (até 10 min).
-
-| Onde | O quê |
+| Na VM (`/home/snagger/school-grid`) | O quê |
 |---|---|
-| `backend/.env` | `DEPLOY_TOKEN` (sem ele a rota responde 404) |
-| Secrets do repositório | `DEPLOY_TOKEN` (mesmo valor) e `DEPLOY_URL` (endereço do site, sem `/api`) |
-| Logs no PC | `deploy.log` (atualizações) e `servidor.log` (saída do servidor), na raiz do repositório |
+| serviço `school-grid` (systemd) | `node backend/dist/src/index.js` na porta 3001; liga com a VM e religa se cair |
+| `/opt/node` | Node.js 22 |
+| `backend/.env` | `GEMINI_API_KEY` e modelos (nunca vai no git nem no pacote) |
+| `backend/prisma/dev.db` | o banco (nunca vai no pacote) |
+| `backups/` | cópia do banco antes de cada atualização (guarda 20) |
 
-Para atualizar à mão: `powershell -File scripts\deploy.ps1`. Se o PC estiver desligado no push, o job falha; depois é só rodar o script ou fazer *Re-run* do job no GitHub.
+A cada push na `main`, o GitHub Actions (`.github/workflows/ci.yml`) roda o CI e, se passar, o job **deploy**: compila backend e frontend no GitHub, empacota (`dist`, `node_modules`, schema e `deploy/`) e manda por SSH. A chave de deploy só consegue rodar `deploy/receber.sh` na VM (`command=` no `authorized_keys`), que copia o banco, troca o código, roda `prisma db push` e reinicia o serviço. Por fim o job confere se `GET /api/health` responde com o commit novo.
+
+Secrets do repositório: `DEPLOY_HOST` (IP da VM), `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` e `DEPLOY_URL`.
+
+Instalação do zero numa VM nova: copie `deploy/` para `~/school-grid/deploy` e rode `bash ~/school-grid/deploy/instalar.sh` (Node, serviço e Funnel); depois coloque a `GEMINI_API_KEY` em `backend/.env` e faça um push (ou *Re-run* do job deploy).
+
+Comandos úteis (com a chave `~/.ssh/snagger` do PC):
+
+```bash
+ssh -i ~/.ssh/snagger snagger@35.208.215.47 "journalctl -u school-grid -f"         # logs
+ssh -i ~/.ssh/snagger snagger@35.208.215.47 "sudo systemctl restart school-grid"   # reiniciar
+```

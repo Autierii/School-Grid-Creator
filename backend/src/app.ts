@@ -8,7 +8,7 @@ import { teachersRouter } from './routes/teachers';
 import { subjectsRouter } from './routes/subjects';
 import { classesRouter } from './routes/classes';
 import { schedulesRouter } from './routes/schedules';
-import { deployRouter, VERSAO } from './routes/deploy';
+import { VERSAO } from './versao';
 
 /** Monta o app Express (sem chamar `listen`, para facilitar testes). */
 export function createApp() {
@@ -21,7 +21,7 @@ export function createApp() {
     res.json({ ok: true, versao: VERSAO });
   });
 
-  app.use('/api', schoolsRouter, teachersRouter, subjectsRouter, classesRouter, schedulesRouter, deployRouter);
+  app.use('/api', schoolsRouter, teachersRouter, subjectsRouter, classesRouter, schedulesRouter);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Rota não encontrada.' });

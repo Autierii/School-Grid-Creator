@@ -21,28 +21,63 @@ jobs:
       - run: npm run setup
       - run: npm run check
 
-  # Depois do CI passar na main, pede ao servidor (PC com Tailscale Funnel) para se atualizar
-  # e espera ele responder com este commit. Ver scripts/deploy.ps1 e docs/DESENVOLVIMENTO.md.
+  # Depois do CI passar na main, compila e envia para o servidor no Google Cloud (a mesma VM do
+  # Snagger), que fica em https://snagger.tailf1f1ef.ts.net:8443. Do mesmo jeito que o Snagger:
+  #   DEPLOY_HOST         IP do servidor
+  #   DEPLOY_SSH_KEY      chave SSH só de deploy (no servidor ela só roda deploy/receber.sh)
+  #   DEPLOY_KNOWN_HOSTS  "impressão digital" do servidor, para não mandar para um impostor
+  #   DEPLOY_URL          endereço público, para conferir a versão no ar
+  # O banco e o backend/.env (chave do Gemini) ficam só no servidor e nunca vão no pacote.
   deploy:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    concurrency: deploy
-    env:
-      DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
-      DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
     steps:
-      - name: Pede a atualização do servidor
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Compilar
         run: |
-          curl -fsS --retry 3 --retry-delay 10 -X POST \
-            -H "Authorization: Bearer $DEPLOY_TOKEN" "$DEPLOY_URL/api/deploy"
-      - name: Espera a nova versão no ar
+          npm ci --prefix backend
+          npm ci --prefix frontend
+          npm --prefix backend exec prisma generate
+          npm --prefix backend run build
+          npm --prefix frontend run build
+
+      - name: Empacotar
         run: |
-          for i in $(seq 1 60); do
-            versao=$(curl -fsS -m 10 "$DEPLOY_URL/api/health" | jq -r '.versao // empty' || true)
-            if [ "$versao" = "$GITHUB_SHA" ]; then echo "No ar: $versao"; exit 0; fi
-            echo "Ainda em ${versao:-(fora do ar)}, aguardando..."
-            sleep 10
+          echo "$GITHUB_SHA" > VERSAO
+          tar -czf "$RUNNER_TEMP/app.tgz" VERSAO deploy \
+            backend/package.json backend/prisma/schema.prisma backend/dist backend/node_modules frontend/dist
+
+      - name: Enviar e reiniciar o servidor
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o ConnectTimeout=30 "snagger@$HOST" < "$RUNNER_TEMP/app.tgz"
+
+      - name: Conferir a versão no ar
+        env:
+          URL: ${{ secrets.DEPLOY_URL }}
+        run: |
+          for i in $(seq 1 12); do
+            versao=$(curl -fsS -m 10 "$URL/api/health" | jq -r '.versao // empty' || true)
+            if [ "$versao" = "$GITHUB_SHA" ]; then echo "No ar: $URL ($versao)"; exit 0; fi
+            sleep 5
           done
-          echo "::error::A versão $GITHUB_SHA não subiu em 10 minutos. Veja deploy.log no PC."
+          echo "::error::$URL não respondeu com a versão $GITHUB_SHA"
           exit 1
