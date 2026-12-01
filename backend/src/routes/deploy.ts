@@ -36,8 +36,11 @@ deployRouter.post('/deploy', (req, res) => {
   const recebido = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
   if (!tokenValido(recebido, esperado)) throw new HttpError(401, 'Token inválido.');
 
-  // Processo independente: continua rodando quando o script derrubar este servidor.
-  spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(RAIZ, 'scripts', 'deploy.ps1')], {
+  // Processo independente, que continua rodando quando o script derrubar este servidor.
+  // O PowerShell 5.1 sai sem fazer nada se for criado sem console (spawn com `detached`),
+  // então o `start` do cmd abre um console próprio (minimizado e escondido) para ele.
+  spawn('cmd.exe', ['/c', 'start', '""', '/min', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass',
+    '-WindowStyle', 'Hidden', '-File', path.join(RAIZ, 'scripts', 'deploy.ps1')], {
     cwd: RAIZ,
     detached: true,
     stdio: 'ignore',
