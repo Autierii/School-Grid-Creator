@@ -241,8 +241,8 @@ export default function Teachers() {
                     value={pincel}
                     onChange={setPincel}
                     tabs={[
-                      { value: 'bloquear', label: 'Marcar bloqueio', icon: X, count: restList.length },
-                      { value: 'preferir', label: 'Marcar preferência', icon: Star, count: prefList.length },
+                      { value: 'bloquear', label: 'Bloqueios', icon: X, count: restList.length },
+                      { value: 'preferir', label: 'Preferências', icon: Star, count: prefList.length },
                     ]}
                   />
                 </div>
@@ -255,14 +255,14 @@ export default function Teachers() {
                 </Alert>
 
                 <div className="overflow-x-auto rounded-2xl border border-slate-200/80">
-                  <table className="w-full border-collapse text-sm">
+                  <table className="w-full table-fixed border-collapse text-sm">
                     <thead>
                       <tr className="bg-slate-50">
-                        <th className="p-3 text-left text-xs font-semibold text-slate-400 uppercase">Horário</th>
+                        <th className="w-16 p-2 text-left text-[10px] font-semibold text-slate-400 uppercase sm:w-32 sm:p-3 sm:text-xs">Horário</th>
                         {DIAS.map(d => (
-                          <th key={d} className="border-l border-slate-200 p-1.5">
-                            <button onClick={() => toggleDia(d)} className="w-full rounded-md px-2 py-1.5 text-xs font-bold text-slate-500 uppercase hover:bg-slate-100 hover:text-slate-900" title={`Marcar/desmarcar ${d} inteira`}>
-                              {d}
+                          <th key={d} className="border-l border-slate-200 p-1 sm:p-1.5">
+                            <button onClick={() => toggleDia(d)} className="w-full rounded-md px-0.5 py-1.5 text-[10px] font-bold text-slate-500 uppercase hover:bg-slate-100 hover:text-slate-900 sm:px-2 sm:text-xs" title={`Marcar/desmarcar ${d} inteira`}>
+                              <span className="sm:hidden">{d.slice(0, 3)}</span><span className="hidden sm:inline">{d}</span>
                             </button>
                           </th>
                         ))}
@@ -271,8 +271,8 @@ export default function Teachers() {
                     <tbody>
                       {horarios.map(h => (
                         <tr key={h} className="border-t border-slate-200">
-                          <td className="p-1.5">
-                            <button onClick={() => toggleHora(h)} className="w-full rounded-md px-2 py-1.5 text-left font-semibold whitespace-nowrap text-slate-600 hover:bg-slate-100 hover:text-slate-900" title={`Marcar/desmarcar ${h} em todos os dias`}>
+                          <td className="p-1 sm:p-1.5">
+                            <button onClick={() => toggleHora(h)} className="w-full rounded-md px-1 py-1.5 text-left text-[10px] leading-tight font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 sm:px-2 sm:text-sm sm:whitespace-nowrap" title={`Marcar/desmarcar ${h} em todos os dias`}>
                               {h}
                             </button>
                           </td>
@@ -280,7 +280,7 @@ export default function Teachers() {
                             const b = isBlocked(d, h);
                             const pr = !b && isPreferred(d, h);
                             return (
-                              <td key={d} className="border-l border-slate-200 p-1.5">
+                              <td key={d} className="border-l border-slate-200 p-1 sm:p-1.5">
                                 <button
                                   onClick={() => toggle(d, h)}
                                   aria-pressed={b || pr}
@@ -290,7 +290,9 @@ export default function Teachers() {
                                       : pr ? 'bg-linear-to-b from-brand-500 to-brand-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] hover:to-brand-500'
                                       : 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/60 hover:bg-emerald-100'}`}
                                 >
-                                  {b ? <><X size={14} /> Bloqueado</> : pr ? <><Star size={13} /> Preferido</> : 'Livre'}
+                                  {b ? <><X size={14} /><span className="hidden sm:inline">Bloqueado</span></>
+                                    : pr ? <><Star size={13} /><span className="hidden sm:inline">Preferido</span></>
+                                    : <span className="hidden sm:inline">Livre</span>}
                                 </button>
                               </td>
                             );

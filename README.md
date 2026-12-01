@@ -48,7 +48,7 @@ O **School Grid Creator** resolve isso para você. Você cadastra professores, d
 | 🪄 | **Importação Mágica com IA** | Envie uma foto de tabela ou um texto livre; Gemini, Claude ou Cohere extraem professores, matérias, turmas, cargas e restrições. |
 | 🏫 | **Multi-escolas** | Gerencie quantas escolas quiser num só painel. |
 | ⚠️ | **Alertas de sobrecarga** | Cartões ficam vermelhos quando um professor ou turma tem mais aulas que horários disponíveis. |
-| 📱 | **Responsivo** | Menu em gaveta no celular, diálogos e avisos no próprio app. |
+| 📱 | **Feito para celular também** | Menu em gaveta, grade da semana inteira cabendo na tela, tabela de horários compacta e atalho na tela inicial com ícone próprio ("Adicionar à tela inicial"). |
 | 🔒 | **Privado sem cadastro** | Cada navegador recebe uma chave secreta e só vê as escolas que criou (dá para levar para outro aparelho com um link). Chaves de IA ficam só no navegador. |
 
 ---

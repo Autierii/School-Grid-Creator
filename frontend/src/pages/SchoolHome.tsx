@@ -36,13 +36,15 @@ function Passo({ n, feito, atual, titulo, descricao, to, acao }: { n: number; fe
         <div className={`font-medium ${feito ? 'text-slate-400 line-through decoration-slate-300' : 'text-slate-900'}`}>{titulo}</div>
         <p className="text-sm text-slate-500">{descricao}</p>
       </div>
+      {/* No celular o link cobre a linha inteira (o botão vira só a seta). */}
       <Link
         to={to}
-        className={`hidden shrink-0 items-center gap-1 self-center rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors sm:flex ${
+        aria-label={acao}
+        className={`flex shrink-0 items-center gap-1 self-center rounded-lg px-2 py-1.5 text-[13px] font-medium transition-colors after:absolute after:inset-0 sm:px-3 sm:after:hidden ${
           atual ? 'bg-brand-600 text-white hover:bg-brand-500' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
         }`}
       >
-        {acao} <ArrowRight size={14} />
+        <span className="hidden sm:inline">{acao}</span> <ArrowRight size={14} />
       </Link>
     </li>
   );

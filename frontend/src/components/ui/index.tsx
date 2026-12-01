@@ -260,7 +260,7 @@ export function Tabs<T extends string>({ value, onChange, tabs }: {
   tabs: { value: T; label: string; icon?: LucideIcon; count?: number }[];
 }) {
   return (
-    <div role="tablist" className="inline-flex rounded-xl bg-slate-100 p-1 ring-1 ring-inset ring-slate-200/60">
+    <div role="tablist" className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 ring-1 ring-inset ring-slate-200/60">
       {tabs.map(({ value: v, label, icon: Icon, count }) => (
         <button
           key={v}
@@ -269,11 +269,11 @@ export function Tabs<T extends string>({ value, onChange, tabs }: {
           aria-selected={value === v}
           onClick={() => onChange(v)}
           className={cx(
-            'flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all',
+            'flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-all sm:gap-2 sm:px-3.5 sm:text-sm',
             value === v ? 'bg-surface text-slate-900 shadow-[0_1px_2px_rgb(0_0_0/0.08),0_1px_6px_-1px_rgb(0_0_0/0.06)]' : 'text-slate-500 hover:text-slate-800',
           )}
         >
-          {Icon && <Icon size={15} />} {label}
+          {Icon && <Icon size={15} className="hidden shrink-0 sm:block" />} {label}
           {count !== undefined && (
             <span className={cx('rounded-full px-1.5 font-mono text-[11px]', value === v ? 'bg-brand-100 text-brand-700' : 'bg-slate-200 text-slate-500')}>{count}</span>
           )}

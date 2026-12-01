@@ -220,7 +220,7 @@ export default function Generate() {
                 value={nomeGrade}
                 onChange={e => setNomeGrade(e.target.value)}
                 disabled={salva}
-                className="w-full sm:w-64"
+                className="min-w-0 flex-1 sm:w-64 sm:flex-none"
                 placeholder="Nome da grade"
                 aria-label="Nome da grade"
               />
